@@ -41,7 +41,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .vp{overflow:hidden;touch-action:none;flex:none;transition:height .5s var(--ease);contain:layout paint}
 .trk{will-change:transform;backface-visibility:hidden}
 .trk.go{transition:transform .5s var(--ease)}
-.mon{transition:opacity .5s var(--ease)}
+.trk.go .mon{transition:opacity .5s var(--ease)}
 #mt{display:block}
 #mt.sw{animation:mt .45s var(--ease)}
 @keyframes mt{from{opacity:0;transform:translate3d(0,var(--mty,8px),0)}}
@@ -261,13 +261,13 @@ function pick(k){
  const H=i=>P[i].offsetHeight;
  const set=(py,anim)=>{trk.classList.toggle('go',!!anim);trk.style.transform=`translate3d(0,${-H(0)+py}px,0)`;
    const f=Math.min(1,Math.abs(py)/Math.max(1,H(1)));P[1].style.opacity=1-f*.6;P[py<0?2:0].style.opacity=.4+f*.6};
- window.resetTrk=()=>{for(const p of P)p.style.opacity='';set(0,false)};
- const finish=dir=>{busy=true;const py=dir>0?-H(1):dir<0?H(0):0;
+ window.resetTrk=()=>{set(0,false);for(const p of P)p.style.opacity=''};
+ const finish=dir=>{busy=true;void trk.offsetHeight;const py=dir>0?-H(1):dir<0?H(0):0;
    if(dir)vp.style.height=H(1+dir)+'px';else vp.style.height=H(1)+'px';
    set(py,true);if(dir){P[1].style.opacity=.4;P[1+dir].style.opacity=1}else{P[0].style.opacity=P[2].style.opacity='';P[1].style.opacity=1}
-   let f=false;const done_=()=>{if(f)return;f=true;trk.removeEventListener('transitionend',done_);
+   let f=false;const done_=e=>{if(e&&(e.target!==trk||e.propertyName!=='transform'))return;if(f)return;f=true;trk.removeEventListener('transitionend',done_);
      if(dir){ym=add(ym,dir);document.documentElement.style.setProperty('--mty',dir>0?'8px':'-8px');render(true)}else resetTrk();busy=false};
-   trk.addEventListener('transitionend',done_);setTimeout(done_,620)};
+   trk.addEventListener('transitionend',done_);setTimeout(()=>done_(),650)};
  window.monthGo=finish;
  vp.addEventListener('pointerdown',e=>{if(busy||e.button>0)return;y0=e.clientY;x0=e.clientX;t0=lt=performance.now();ly=y0;v=0;dy=0;lock=null});
  vp.addEventListener('pointermove',e=>{if(y0===null)return;const ddy=e.clientY-y0,ddx=e.clientX-x0;
@@ -418,7 +418,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='11';
+const V='12';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
