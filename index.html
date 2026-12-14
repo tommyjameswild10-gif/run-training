@@ -76,7 +76,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .addb:active,.wkm:active{opacity:.5}
 .stp{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
 .stp button{width:44px;height:44px;border-radius:50%;background:var(--sheet);font-size:24px;font-weight:500;color:var(--ink)}
-.stp .v{display:flex;align-items:baseline;gap:6px}.stp .v input{width:3.2ch;text-align:right;font-size:34px;font-weight:700;letter-spacing:-.02em;border:0;background:none;color:var(--ink);font-family:inherit;outline:none}
+.stp .v{flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}.stp .v input{width:1.3em;min-width:0;padding:0;text-align:center;font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;letter-spacing:-.02em;border:0;background:none;color:var(--ink);font-family:inherit;outline:none}
 .stp .v span{font-size:20px;font-weight:600;color:var(--mute)}
 .fm input,.fm textarea{width:100%;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);outline:none;resize:none}
 .fm .dist{display:flex;align-items:baseline;gap:6px;padding:14px 16px}
@@ -289,8 +289,8 @@ function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
   else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
-    $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="number" inputmode="numeric" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>`;
-    const v=$('t-v'),setv=n=>{tgt=Math.max(5,Math.min(200,Math.round(n)));v.value=tgt;saveT();week();tick()};
+    $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>`;
+    const v=$('t-v'),fit=()=>{v.style.width=(Math.max(1,v.value.length)*.62+.06)+'em'},setv=n=>{tgt=Math.max(5,Math.min(200,Math.round(n)));v.value=tgt;fit();saveT();week();tick()};fit();v.oninput=()=>{v.value=v.value.replace(/\D/g,'').slice(0,3);fit()};
     $('t-m').onclick=()=>setv(tgt-5);$('t-p').onclick=()=>setv(tgt+5);v.onchange=()=>setv(+v.value||tgt)}
   else if(mode.startsWith('x:')){const e=(ex[sel]||[]).find(o=>'x:'+o.id===mode);if(!e)return;
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
@@ -400,7 +400,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='7';
+const V='8';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
