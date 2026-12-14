@@ -222,20 +222,23 @@ const D=[
 ['2027-01-03','easy','Easy',6,['Easy 6 km'],['easy'],'Back at uni tomorrow.']
 ].map(([d,t,ti,k,s,p,n,g,gn])=>({d,t,ti,k,s,p,n,g,gn}));
 const POP=[['Easy and long runs','5:00–5:30/km'],['Threshold','3:48–3:53/km'],['1600m reps','3:33–3:36/km'],['1k reps','3:28–3:32/km'],['800m reps','3:22–3:26/km'],['400m reps','3:08–3:15/km'],['200m reps','2:45–2:55/km']];
-const by=Object.fromEntries(D.map(x=>[x.d,x])),byD={...by};
-// sessions tommy plans himself with the + button (stored on the phone); they replace any plan session that day
+const by=Object.fromEntries(D.map(x=>[x.d,x]));
+// sessions tommy plans himself with the + button (stored on the phone): a list per day, alongside any plan session, so double days work
 let MINE={};try{MINE=JSON.parse(localStorage.getItem('runtraining-mine')||'{}')}catch(e){}
+for(const d in MINE)if(!Array.isArray(MINE[d]))MINE[d]=[{...MINE[d],id:'m0'}];
 const saveMine=()=>{try{localStorage.setItem('runtraining-mine',JSON.stringify(MINE))}catch(e){}};
 const rlab=s=>s<120||s%60?s+' s':s/60+' min';
 const wlab=w=>w.km?w.km+' km':w.u==='km'?+(w.m/1000).toFixed(3)+' km':w.m?(w.m<1000||w.m%1000?w.m+'m':w.m/1000+'k'):(w.sec<60||w.sec%60?w.sec+' s':w.sec/60+' min');
 function mkMine(d,o){const t=o.t,u=o.u,PK={1600:'m16',800:'m8',200:'m2',1000:'k1'},p=[];
-  const s=u.map(b=>(b.w.km||b.w.u==='km'&&(t==='easy'||t==='long'))&&b.n===1?(t==='long'?`<b>${wlab(b.w)} easy</b>`:`Easy ${wlab(b.w)}`):`<b>${b.n} x ${wlab(b.w)}</b>${b.r?` · ${rlab(b.r.sec)} ${b.r.k==='rest'?'rest':'jog'}`:''}`);
+  const s=u.map(b=>(b.w.km||b.w.u==='km'&&(t==='easy'||t==='long'))&&b.n===1?(t==='long'?`<b>${wlab(b.w)} easy</b>`:`Easy ${wlab(b.w)}`):`<b>${b.n} x ${wlab(b.w)}</b>${b.r&&b.r.sec?` · ${rlab(b.r.sec)} ${b.r.k==='rest'?'rest':'jog'}`:''}`);
   if(t==='track')for(const b of u)if(b.w.m&&PK[b.w.m]&&!p.includes(PK[b.w.m]))p.push(PK[b.w.m]);
   if(t==='thr')p.push('thr','jog');if(t==='hills')p.push('hill');if(t==='easy'||t==='long')p.push('easy');
   const sp={thr:230,hills:270,track:200,race:205}[t]||300;
   const k=Math.max(.5,Math.round(2*u.reduce((a,b)=>a+b.n*(b.w.km||(b.w.m?b.w.m/1000:b.w.sec/sp)),0))/2);
-  return{d,t,ti:o.ti||TY[t][0],k,s,p,n:o.n||'',u,mine:1}}
-for(const d in MINE)by[d]=mkMine(d,MINE[d]);
+  return{d,t,ti:o.ti||TY[t][0],k,s,p,n:o.n||'',u,mine:1,id:o.id,key:d+'#'+o.id}}
+// every session on a day, in order: the plan's (key = date) then his own (key = date#id). A plan rest day gives way to his own sessions.
+function ses(d){const m=(MINE[d]||[]).map(o=>mkMine(d,o)),x=by[d];if(x)x.key=d;return x&&!(x.t==='rest'&&m.length)?[x,...m]:m}
+const sesBy=(d,k)=>ses(d).find(x=>x.key===k);
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 let tdy=iso(new Date());
@@ -243,15 +246,24 @@ let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}
 let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}catch(e){}
 // tick a planned day off once a run is logged for it (Garmin or added by hand). Sessions with reps or a race: any run that day counts. Easy and long days: 60% of the planned km.
 const isReps=x=>x.t==='race'||x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t));
-// the Garmin run that IS the planned session (shown in its place once ticked)
-function mainRun(d){const x=by[d],ac=acts[d]||[];if(!x||!done[d]||!ac.length)return null;
-  const g=typeof gname==='function'?gname(x).toLowerCase().replace(/\s+/g,'').slice(0,12):'';
-  return ac.find(a=>a.pe)||(g&&ac.find(a=>String(a.name||'').toLowerCase().replace(/\s+/g,'').includes(g)))
-    ||ac.reduce((b,a)=>!b?a:isReps(x)?(a.km>=.8&&(b.km<.8||a.sec/a.km<b.sec/b.km)?a:b):(a.km>b.km?a:b),null)}
-function autoTick(d,ga,seen){const x=by[d];if(!x||x.t==='rest'||!x.k||seen[d]||done[d])return false;
-  const runs=[...(ga||[]),...(ex[d]||[]).filter(e=>e.t!=='wu')];if(!runs.length)return false;
-  const ok=isReps(x)||runs.reduce((t,a)=>t+(+a.km||0),0)>=x.k*.6;
-  if(ok){done[d]=true;seen[d]=1}return ok}
+// which Garmin run belongs to which session that day: name match first, then the fastest run for rep sessions or the longest for easy ones
+const nmz=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+function claims(d,only){const S=ses(d).filter(x=>x.t!=='rest'&&(!only||done[x.key])),free=[...(acts[d]||[])],M=new Map();
+  const take=(x,a)=>{if(a){M.set(x.key,a);free.splice(free.indexOf(a),1)}};
+  for(const x of S){const g=typeof gname==='function'?nmz(gname(x)).slice(0,12):'';take(x,g&&free.find(a=>nmz(a.name).includes(g)))}
+  if(S.length===1&&!M.size)take(S[0],free.find(a=>a.pe));
+  for(const x of [...S.filter(isReps),...S.filter(x=>!isReps(x))])if(!M.has(x.key)&&free.length)
+    take(x,free.reduce((b,a)=>!b?a:isReps(x)?(a.km>=.8&&(b.km<.8||a.sec/a.km<b.sec/b.km)?a:b):(a.km>b.km?a:b),null));
+  return M}
+// tick sessions off once runs are logged. One session that day: reps or race = any run, easy/long = 60% of planned km in total. Double days: each session needs its own run.
+function autoTick(d,ga,seen){const S=ses(d).filter(x=>x.t!=='rest'&&x.k);let any=false;
+  const runs=[...(ga||[]),...(ex[d]||[]).filter(e=>e.t!=='wu')];if(!runs.length||!S.length)return false;
+  if(S.length===1){const x=S[0];if(seen[x.key]||done[x.key])return false;
+    const ok=isReps(x)||runs.reduce((t,a)=>t+(+a.km||0),0)>=x.k*.6;if(ok){done[x.key]=true;seen[x.key]=1}return ok}
+  const M=claims(d,false);
+  for(const x of S){if(seen[x.key]||done[x.key])continue;const a=M.get(x.key);
+    if(a&&(isReps(x)||a.km>=x.k*.6)){done[x.key]=true;seen[x.key]=1;any=true}}
+  return any}
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
 // paces follow fitness: best recent hard continuous effort -> 5k equivalent (Riegel) vs the baseline the plan was written for
@@ -300,9 +312,9 @@ function month([y,m]){
   const off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),w=Math.ceil((off+n)/7);let h='';
   for(let r=0;r<w;r++){h+='<div class="wk">';for(let c=0;c<7;c++){const d=r*7+c-off+1;
     if(d<1||d>n){h+='<div class="c"></div>';continue}
-    const k=iso(new Date(y,m,d)),x=by[k];
-    const xs=ex[k]||[],ag=(acts[k]||[]).length&&!x&&!xs.length,mk=(x||xs.length||ag)?`<span class="m">${x?`<i style="background:${col(x.t)}"></i>`:''}${x&&x.g?'<i style="background:var(--gym)"></i>':''}${xs.slice(0,1).map(e=>`<i style="background:var(${XT[e.t][1]})"></i>`).join('')}${ag?'<i style="background:var(--rest)"></i>':''}</span>`:'';
-    h+=`<button class="c${c>4?' we':''}${k===tdy?' today':''}${k===sel?' sel':''}${k<tdy?' past':''}" data-d="${k}" aria-label="${fmt(k)}${x?', '+x.ti:''}"><span class="n">${d}</span>${mk}</button>`}
+    const k=iso(new Date(y,m,d)),S=ses(k),x=S[0];
+    const xs=ex[k]||[],ag=(acts[k]||[]).length&&!x&&!xs.length,mk=(x||xs.length||ag)?`<span class="m">${S.slice(0,3).map(y=>`<i style="background:${col(y.t)}"></i>`).join('')}${by[k]&&by[k].g?'<i style="background:var(--gym)"></i>':''}${xs.slice(0,1).map(e=>`<i style="background:var(${XT[e.t][1]})"></i>`).join('')}${ag?'<i style="background:var(--rest)"></i>':''}</span>`:'';
+    h+=`<button class="c${c>4?' we':''}${k===tdy?' today':''}${k===sel?' sel':''}${k<tdy?' past':''}" data-d="${k}" aria-label="${fmt(k)}${S.length?', '+S.map(y=>y.ti).join(', '):''}"><span class="n">${d}</span>${mk}</button>`}
   h+='</div>'}return h}
 const trk=$('trk'),vp=$('vp'),P=trk.children;
 function title([y,m],d){const mt=$('mt'),h=`${new Date(y,m,1).toLocaleDateString('en-GB',{month:'long'})}<small>${y}</small>`;
@@ -314,23 +326,23 @@ function render(){
   vp.style.height=P[1].offsetHeight+'px';
 }
 function list(){
-  const x=by[sel];
+  const S=ses(sel),x=by[sel];
   let h=`<h2>${sel===tdy?'Today · ':''}${fmt(sel)}</h2>`;
-  const xs=ex[sel]||[];
-  if(!x&&!xs.length)h+='<div class="empty">No sessions</div>';
-  const mr=mainRun(sel);
-  if(x){
-    h+=`<button class="ev${done[sel]?' done':''}" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${mr?[pace(mr.km,mr.sec),mr.hr?'♥ '+mr.hr:''].filter(Boolean).join(' · '):x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓'+(mr?' '+mr.km.toFixed(1)+' km':''):x.k?x.k+' km':''}</span></button>`;
-    if(x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
+  const xs=ex[sel]||[],M=claims(sel,true);
+  if(!S.length&&!xs.length)h+='<div class="empty">No sessions</div>';
+  for(const y of S){const mr=M.get(y.key),dn=done[y.key];
+    h+=`<button class="ev${dn?' done':''}" data-m="${y.mine?'run:'+y.id:'run'}"><span class="rf"></span><span class="b" style="background:${col(y.t)}"></span><span class="w"><div class="t">${esc(y.ti)}</div><div class="s">${mr?[pace(mr.km,mr.sec),mr.hr?'♥ '+mr.hr:''].filter(Boolean).join(' · '):y.s.length?strip(y.s.find(s=>s.includes('<b>'))||y.s[0]):y.n?esc(y.n):TY[y.t][0]}</div></span><span class="k${dn?' ok':''}">${dn?'✓'+(mr?' '+mr.km.toFixed(1)+' km':''):y.k?y.k+' km':''}</span></button>`;
+    if(y===x&&x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
   }
+  const used=new Set(M.values());
   for(const e of xs)h+=`<button class="ev done" data-m="x:${e.id}"><span class="rf"></span><span class="b" style="background:var(${XT[e.t][1]})"></span><span class="w"><div class="t">${XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0]}</div><div class="s">${e.n?esc(e.n.split('\n')[0]):'Logged run'}</div></span><span class="k ok">✓ ${e.km} km</span></button>`;
   const ac=acts[sel]||[];
-  if(ac.length&&!x&&!xs.length)h=h.replace('<div class="empty">No sessions</div>','');
-  for(const a of ac)if(a!==mr)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(${isRace(a)?'--race':'--rest'})"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
+  if(ac.length&&!S.length&&!xs.length)h=h.replace('<div class="empty">No sessions</div>','');
+  for(const a of ac)if(!used.has(a))h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(${isRace(a)?'--race':'--rest'})"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
   $('list').innerHTML=h;week();
 }
 function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0,pd=0;
-  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k],ac=acts[k]||[];if(x)pd++;if(x&&x.k)p+=x.k;if(ac.length)for(const a of ac)r+=a.km;else if(x&&x.k&&done[k])r+=x.k;for(const e of ex[k]||[])r+=+e.km||0}
+  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),S=ses(k),ac=acts[k]||[];if(by[k])pd++;for(const y of S)p+=y.k||0;if(ac.length)for(const a of ac)r+=a.km;else for(const y of S)if(y.k&&done[y.key])r+=y.k;for(const e of ex[k]||[])r+=+e.km||0}
   if(pd<7)p=tgt;const tm=new Date(tdy+'T12:00:00');tm.setDate(tm.getDate()-((tm.getDay()+6)%7));const cur=iso(m)===iso(tm);
   $('wkm').innerHTML=`<small>${cur?'Week':m.getDate()+' '+m.toLocaleDateString('en-GB',{month:'short'})}</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
 function pick(k){
@@ -369,7 +381,8 @@ function pick(k){
 const sh=$('sheet');
 const grp=a=>`<div class="grp">${a.join('')}</div>`;
 const HB='<button class="dn" id="dn"><span class="fl" id="fl"></span><span class="tx" id="dtx"></span></button>';
-const key=()=>mode==='gym'?sel+'-gym':sel;
+const keyOf=m=>m==='gym'?sel+'-gym':m.startsWith('run:')?sel+'#'+m.slice(4):sel,key=()=>keyOf(mode);
+const cur=()=>mode.startsWith('run:')?sesBy(sel,sel+'#'+mode.slice(4)):by[sel];
 // Add to Garmin: sends the session to intervals.icu, which syncs it to Garmin Connect
 const GP={'1600m':['1.6km','3:25-3:29'],'800m':['800mtr','3:22-3:26'],'200m':['200mtr','2:45-2:55'],'1k':['1km','3:28-3:32'],'400m':['400mtr','3:08-3:15']};
 const EZ='5:00-5:30/km Pace';
@@ -389,7 +402,7 @@ const dur=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return s
 const wl=w=>w.km?w.km+'km':w.m?(w.m>=1000?+(w.m/1000).toFixed(3)+'km':w.m+'mtr'):dur(w.sec);
 // intervals.icu workout text: no step labels (they showed as notes on the watch), and the final recovery is dropped so the workout ends on the last rep
 function gwork(x){const B=blocks(x),L=[];
-  B.forEach((b,i)=>{const last=i===B.length-1,W='- '+wl(b.w),R=b.r?'- '+dur(b.r.sec)+' intensity='+(b.r.k==='rest'?'rest':'recover'):null;
+  B.forEach((b,i)=>{const last=i===B.length-1,W='- '+wl(b.w),R=b.r&&b.r.sec?'- '+dur(b.r.sec)+' intensity='+(b.r.k==='rest'?'rest':'recover'):null;
     if(!R){if(b.n>1)L.push(b.n+'x',W,'');else L.push(W,'');return}
     if(!last){if(b.n>1)L.push(b.n+'x');L.push(W,R,'');return}
     if(b.n>2)L.push((b.n-1)+'x',W,R,'');else if(b.n===2)L.push(W,R,'');
@@ -397,7 +410,7 @@ function gwork(x){const B=blocks(x),L=[];
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 function gname(x){if(x.u)return x.u.map(b=>{const w=b.w;if(w.km||w.u==='km'&&(x.t==='easy'||x.t==='long')&&b.n===1)return (w.km||+(w.m/1000).toFixed(2))+'km '+(x.t==='long'?'long':'easy');
     const l=w.km?w.km+'k':w.m?(w.m>=1000?+(w.m/1000).toFixed(2)+'k':w.m):dur(w.sec).replace(/m$/,'min').replace(/^(\d+)m(\d+)s$/,'$1:$2');
-    return (b.n>1||!w.m?b.n+'x':'')+l+(x.t==='hills'?' hills':'')+(b.r?` (${b.r.sec})`:'')}).join(', ')||x.ti;
+    return (b.n>1||!w.m?b.n+'x':'')+l+(x.t==='hills'?' hills':'')+(b.r&&b.r.sec?` (${b.r.sec})`:'')}).join(', ')||x.ti;
   const N=[];
   for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;if(/warm-up|cool-down/i.test(t))continue;
     const sec=(n,u)=>u==='min'?n*60:+n;
@@ -413,9 +426,9 @@ let gkey='';try{gkey=localStorage.getItem('runtraining-icu')||''}catch(e){}
 function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect Garmin';$('sh-p').innerHTML='Through intervals.icu (free)';
   $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Paste your intervals.icu API key. You'll find it at intervals.icu → Settings → Developer Settings.</p><div class="lbl">API key</div><div class="grp"><input class="key" id="g-k" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" value="${gkey}"></div><button class="dn go" id="g-s">Save</button></div>`;
   $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after();sync()}}
-async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
+async function gsend(){const x=cur(),b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
   b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
-  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+sel,description:gwork(x)}];
+  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+x.key,description:gwork(x)}];
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(res.status===401||res.status===403){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.innerHTML='intervals.icu rejected the key. <u id="g-c">Change key</u>';$('g-c').onclick=()=>gsetup(()=>{fill();gsend()});return}
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -432,6 +445,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
       (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,et:a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
     for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
     let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
+    acts=n;
     for(const d of new Set([...Object.keys(n),...Object.keys(ex)]))autoTick(d,n[d],seen);
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
     fitness();if(window.renderPop)renderPop();save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length,stub=L.filter(a=>a&&a._note).length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks${stub?` · ${stub} hidden (Strava)`:''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
@@ -449,15 +463,16 @@ const WO=[['Distance',[100,150,200,300,400,500,600,800,1000,1200,1500,1600,2000,
 const RO=[0,30,45,60,75,90,120,150,180,240,300];
 const wv=w=>w.km?'k:'+w.km:w.m?'m:'+w.m:'s:'+w.sec;
 let PL=null,PLold=null;
+const rk=()=>PL&&(PL.t==='track'||PL.t==='race')?'rest':'rec';
 function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=null}
   $('sh-d').textContent='';$('sh-t').textContent=PLold?'Edit session':'Plan a session';$('sh-p').innerHTML='Build it here, then send it to Garmin';
   const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
-  const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><select data-f="n">${Array.from({length:30},(_,k)=>opt(k+1,k+1+' ×',k+1===b.n)).join('')}</select>
+  const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><div class="tin"><label><input data-f="n" inputmode="numeric" maxlength="2" placeholder="0" value="${b.n||''}"><span>×</span></label></div>
     <select data-f="u">${opt('d','Distance',!b.w.sec)}${opt('t','Time',!!b.w.sec)}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
     <div class="row">${b.w.sec?`<div class="tin">${[['th',Math.floor(b.w.sec/3600),'h'],['tm',Math.floor(b.w.sec%3600/60),'min'],['ts',b.w.sec%60,'sec']].map(([f,v,l])=>`<label><input data-f="${f}" inputmode="numeric" maxlength="2" placeholder="0" value="${v||''}"><span>${l}</span></label>`).join('')}</div>`
       :`<div class="tin"><label><input data-f="dv" class="dv" inputmode="decimal" placeholder="0" value="${b.w.km?b.w.km:b.w.u==='km'?+(b.w.m/1000).toFixed(3):b.w.m||''}"></label></div><div class="seg sm">${[['m','m'],['km','km']].map(([k,l])=>`<button data-f="du" data-k="${k}" class="${(b.w.km||b.w.u==='km'?'km':'m')===k?'on':''}">${l}</button>`).join('')}</div>`}</div>
-    <div class="row"><span class="rl">Recovery</span><select data-f="r">${RO.map(v=>opt(v,v?rlab(v):'None',v===(b.r?b.r.sec:0))).join('')}</select>
-    ${b.r?`<div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${b.r.k===k?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div>`;
+    <div class="row"><span class="rl">Recovery</span><div class="tin">${[['rm',Math.floor((b.r?b.r.sec:0)/60),'min'],['rs',(b.r?b.r.sec:0)%60,'sec']].map(([f,v,l])=>`<label><input data-f="${f}" inputmode="numeric" maxlength="2" placeholder="0" value="${v||''}"><span>${l}</span></label>`).join('')}</div>
+    <div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${(b.r?b.r.k:rk())===k?'on':''}">${l}</button>`).join('')}</div></div></div>`;
   const x=mkMine(PL.d,PL);
   $('bd').innerHTML=`<div class="fm"><div class="lbl">Date</div><div class="grp"><input type="date" id="p-d" value="${PL.d}" class="pin"></div>
   <div class="lbl">Type</div><div class="seg" id="p-t">${PT.map(k=>`<button data-t="${k}" class="${k===PL.t?'on':''}"><i style="background:var(${TY[k][1]})"></i>${TY[k][0]}</button>`).join('')}</div>
@@ -471,30 +486,33 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
   $('p-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===PL.t)return;PL.t=b.dataset.t;PL.u=PDEF[PL.t]();redo()};
   $('p-a').onclick=()=>{const L=PL.u[PL.u.length-1];PL.u.push(JSON.parse(JSON.stringify(L.w.km?{n:6,w:{sec:20},r:{sec:60,k:'rec'}}:L)));redo()};
   $('p-b').onchange=e=>{const el=e.target,b=PL.u[+el.closest('.blk').dataset.i],f=el.dataset.f;
-    if(f==='n')b.n=+el.value;
     if(el.tagName==='INPUT')return;
     if(f==='u'){b.w=el.value==='t'?{sec:60}:{m:400}}
-    if(f==='r'){const v=+el.value;b.r=v?{sec:v,k:b.r?b.r.k:(PL.t==='track'||PL.t==='race'?'rest':'rec')}:undefined;if(!v)delete b.r}
     redo()};
   $('p-b').oninput=e=>{const el=e.target;if(el.tagName!=='INPUT')return;const bl=el.closest('.blk'),b=PL.u[+bl.dataset.i],f=el.dataset.f;
-    if(f==='dv'){el.value=el.value.replace(/[^\d.,]/g,'').replace(',','.');const v=parseFloat(el.value)||0;b.w=(b.w.km||b.w.u==='km')?{m:Math.round(v*1000),u:'km'}:{m:Math.round(v)}}
+    if(f==='n'){el.value=el.value.replace(/\D/g,'').slice(0,2);b.n=+el.value||0}
+    else if(f==='rm'||f==='rs'){el.value=el.value.replace(/\D/g,'').slice(0,2);if(f==='rs'&&+el.value>59)el.value='59';const g=k=>+(bl.querySelector(`[data-f="${k}"]`).value||0);b.r={sec:g('rm')*60+g('rs'),k:b.r?b.r.k:rk()}}
+    else if(f==='dv'){el.value=el.value.replace(/[^\d.,]/g,'').replace(',','.');const v=parseFloat(el.value)||0;b.w=(b.w.km||b.w.u==='km')?{m:Math.round(v*1000),u:'km'}:{m:Math.round(v)}}
     else{el.value=el.value.replace(/\D/g,'').slice(0,2);if(f!=='th'&&+el.value>59)el.value='59';const g=k=>+(bl.querySelector(`[data-f="${k}"]`).value||0);b.w={sec:g('th')*3600+g('tm')*60+g('ts')}}
     const x=mkMine(PL.d,PL);$('p-pv').innerHTML=`On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.`};
   $('p-b').addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='INPUT')setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(_){t.select()}},0)});
   $('p-b').onclick=e=>{const el=e.target.closest('[data-f]');if(!el)return;const i=+el.closest('.blk').dataset.i;
     if(el.dataset.f==='du'){const b=PL.u[i],m=b.w.km?b.w.km*1000:b.w.m||0,km=el.dataset.k==='km';
       b.w=km?{m,u:'km'}:{m};redo()}
-    if(el.dataset.f==='x'){PL.u.splice(i,1);redo()}if(el.dataset.f==='k'){PL.u[i].r.k=el.dataset.k;redo()}};
-  const store=g=>{keep();if(PL.u.some(b=>!(b.w.sec||b.w.m||b.w.km))){const n=$('p-pv');n.className='note err';n.textContent='Every set needs a distance or a time.';return}const o={t:PL.t,ti:PL.ti,n:PL.n,u:PL.u};
-    if(PLold&&PLold!==PL.d){delete MINE[PLold];if(byD[PLold])by[PLold]=byD[PLold];else delete by[PLold]}
-    MINE[PL.d]=o;saveMine();by[PL.d]=mkMine(PL.d,o);const d=PL.d;PL=null;PLold=null;thud();
+    if(el.dataset.f==='x'){PL.u.splice(i,1);redo()}if(el.dataset.f==='k'){const b=PL.u[i];b.r={sec:b.r?b.r.sec:0,k:el.dataset.k};redo()}};
+  const store=g=>{keep();if(PL.u.some(b=>!(b.w.sec||b.w.m||b.w.km)||!(b.n>0))){const n=$('p-pv');n.className='note err';n.textContent='Every set needs reps and a distance or a time.';return}const o={t:PL.t,ti:PL.ti,n:PL.n,u:PL.u};
+    const rm=(d,id)=>{MINE[d]=(MINE[d]||[]).filter(q=>q.id!==id);if(!MINE[d].length)delete MINE[d]};
+    let id=PLold?PLold.id:Date.now().toString(36);
+    if(PLold){if(PLold.d===PL.d){const L=MINE[PL.d]||[],i=L.findIndex(q=>q.id===id);if(i>=0)L[i]={...o,id}}else{rm(PLold.d,id);delete done[PLold.d+'#'+id];save()}}
+    if(!PLold||PLold.d!==PL.d)(MINE[PL.d]=MINE[PL.d]||[]).push({...o,id});
+    saveMine();const d=PL.d;PL=null;PLold=null;thud();
     sel=d;const t=pd(d);ym=[t.getFullYear(),t.getMonth()];render();list();
-    if(g){mode='run';fill();gsend()}else close()};
+    if(g){mode='run:'+id;fill();gsend()}else close()};
   $('p-g').onclick=()=>store(1);$('p-s').onclick=()=>store(0)}
-function editMine(){const o=MINE[sel];PL={d:sel,t:o.t,ti:o.ti||'',n:o.n||'',u:JSON.parse(JSON.stringify(o.u))};PLold=sel;mode='add';fill()}
-function delMine(){delete MINE[sel];saveMine();if(byD[sel])by[sel]=byD[sel];else delete by[sel];tick();render();list();close()}
+function editMine(){const id=mode.slice(4),o=(MINE[sel]||[]).find(q=>q.id===id);if(!o)return;PL={d:sel,t:o.t,ti:o.ti||'',n:o.n||'',u:JSON.parse(JSON.stringify(o.u))};PLold={d:sel,id};mode='add';fill()}
+function delMine(){const id=mode.slice(4);MINE[sel]=(MINE[sel]||[]).filter(q=>q.id!==id);if(!MINE[sel].length)delete MINE[sel];delete done[sel+'#'+id];save();saveMine();tick();render();list();close()}
 function fill(){
-  const x=by[sel];$('sh-d').textContent=fmt(sel);
+  const x=cur();$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
   else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
     $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>${gkey?`<p class="note" id="sst">${esc(sst||'Garmin: not synced yet')}</p>`:''}`;
@@ -523,7 +541,7 @@ function fill(){
     $('bd').innerHTML=(x.gn?`<p class="note" style="margin-top:6px">${x.gn}</p>`:'')+`<div class="lbl">EXERCISES</div>`.replace('EXERCISES','Exercises')+grp(GYM[x.g].map(e=>`<div class="r2"><span>${e[0]}</span><span>${e[1]}</span></div>`))+`<p class="note">About 35 minutes. Leave 2 reps in the tank and never go to failure. If you're short on time, do the calf and shin work first. Stop anything that bothers your back.</p>`+HB;
   }else{
     $('sh-t').textContent=x.ti;
-    const mr=mainRun(sel);
+    const mr=claims(sel,true).get(x.key);
     $('sh-p').innerHTML=`<i style="background:${col(x.t)}"></i>${TY[x.t][0]}${mr?` · ✓ ${mr.km.toFixed(1)} km`:x.k?` · ${x.k} km`:''}`;
     const row=(l,v)=>v?`<div class="r2"><span>${l}</span><span>${v}</span></div>`:'';
     $('bd').innerHTML=(mr?`<div class="lbl">What you ran</div>`+grp([row('Distance',mr.km.toFixed(2)+' km'),row('Time',hms(mr.sec)),row('Average pace',pace(mr.km,mr.sec)),row('Average HR',mr.hr?mr.hr+' bpm':''),row('Max HR',mr.mhr?mr.mhr+' bpm':'')].filter(Boolean))+'<div id="laps"></div>':'')+(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
@@ -535,7 +553,7 @@ function fill(){
   $('bd').scrollTop=0;
   if($('dn'))label();
   if($('g-b'))$('g-b').onclick=gsend;
-  if(mode==='run'){const mr=mainRun(sel);if(mr)laps(mr)}
+  if(mode==='run'||mode.startsWith('run:')){const x=cur(),mr=x&&claims(sel,true).get(x.key);if(mr)laps(mr)}
 }
 const scrim=$('scrim'),inr=$('in');
 let state='closed',cy=innerHeight;
@@ -548,7 +566,7 @@ function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
+function open(m){if(!by[sel]&&!m.startsWith('run:')&&m!=='add'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
 function close(){go('closed')}
 $('close').onclick=close;
 $('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
@@ -597,7 +615,7 @@ let skipClick=false;
    if(e>=WAIT){const p=Math.min(1,(e-WAIT)/DUR);if(!b.classList.contains('press')){b.classList.add('press');f.classList.remove('back')}
      f.style.transform=`scaleX(${p})`;if(now-lastT>=STEP-p*40){lastT=now;tick()}
      if(p>=1){act=false;skipClick=true;thud();
-       const k=b.dataset.m==='gym'?sel+'-gym':sel;setDone(k);
+       setDone(keyOf(b.dataset.m));
        const nb=lst.querySelector(`[data-m="${b.dataset.m}"]`);b=null;if(nb){nb.classList.add('bump')}return}}
    raf=requestAnimationFrame(loop)};
  lst.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t||/^[xa]:/.test(t.dataset.m))return;reset();skipClick=false;b=t;f=t.querySelector('.rf');x0=e.clientX;y0=e.clientY;t0=lastT=performance.now();act=true;raf=requestAnimationFrame(loop)});
@@ -622,7 +640,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='38';
+const V='39';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
