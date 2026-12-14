@@ -90,6 +90,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .fm textarea{padding:12px 16px;min-height:96px;display:block}
 .dn.go{background:var(--easy);color:#fff}
 .dn.go:disabled{opacity:.4}
+.dn.bump{animation:pp .45s var(--ease)}
 .dn.del{background:var(--cell);color:var(--red)}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
@@ -242,9 +243,10 @@ function list(){
   for(const e of xs)h+=`<button class="ev done" data-m="x:${e.id}"><span class="rf"></span><span class="b" style="background:var(${XT[e.t][1]})"></span><span class="w"><div class="t">${XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0]}</div><div class="s">${e.n?esc(e.n.split('\n')[0]):'Logged run'}</div></span><span class="k ok">✓ ${e.km} km</span></button>`;
   $('list').innerHTML=h;week();
 }
-function week(){const t=new Date(tdy+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0;
+function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0;
   for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k];if(x&&x.k){p+=x.k;if(done[k])r+=x.k}for(const e of ex[k]||[])r+=+e.km||0}
-  if(!p)p=tgt;$('wkm').innerHTML=`<small>Week</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
+  if(!p)p=tgt;const tm=new Date(tdy+'T12:00:00');tm.setDate(tm.getDate()-((tm.getDay()+6)%7));const cur=iso(m)===iso(tm);
+  $('wkm').innerHTML=`<small>${cur?'Week':m.getDate()+' '+m.toLocaleDateString('en-GB',{month:'short'})}</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
 function pick(k){
   for(const b of document.querySelectorAll('.c.sel'))b.classList.remove('sel');
   sel=k;for(const b of document.querySelectorAll(`.c[data-d="${k}"]`))b.classList.add('sel');list();
@@ -290,8 +292,12 @@ function fill(){
   if(mode==='add'){form()}
   else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
     $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>`;
-    const v=$('t-v'),fit=()=>{v.style.width=(Math.max(1,v.value.length)*.62+.06)+'em'},setv=n=>{tgt=Math.max(5,Math.min(200,Math.round(n)));v.value=tgt;fit();saveT();week();tick()};fit();v.oninput=()=>{v.value=v.value.replace(/\D/g,'').slice(0,3);fit()};
-    $('t-m').onclick=()=>setv(tgt-5);$('t-p').onclick=()=>setv(tgt+5);v.onchange=()=>setv(+v.value||tgt)}
+    $('bd').insertAdjacentHTML('beforeend','<button class="dn go" id="t-ok" disabled><span class="tx"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Set target</span></button>');
+    let pend=tgt;const v=$('t-v'),ok=$('t-ok'),fit=()=>{v.style.width=(Math.max(1,v.value.length)*.62+.06)+'em'},
+      sync=()=>{ok.disabled=!(pend>=5&&pend<=200)||pend===tgt},setp=n=>{pend=Math.max(5,Math.min(200,Math.round(n)));v.value=pend;fit();sync();tick()};
+    fit();v.oninput=()=>{v.value=v.value.replace(/\D/g,'').slice(0,3);fit();pend=+v.value||0;sync()};
+    $('t-m').onclick=()=>setp((pend||tgt)-5);$('t-p').onclick=()=>setp((pend||tgt)+5);v.onchange=()=>{if(pend)setp(pend)};
+    ok.onclick=()=>{if(ok.disabled)return;tgt=pend;saveT();week();thud();sync();v.blur();ok.classList.remove('bump');void ok.offsetWidth;ok.classList.add('bump');setTimeout(close,350)}}
   else if(mode.startsWith('x:')){const e=(ex[sel]||[]).find(o=>'x:'+o.id===mode);if(!e)return;
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
     $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km`;
@@ -400,7 +406,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='8';
+const V='9';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
