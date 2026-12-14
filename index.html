@@ -112,6 +112,12 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .blk .x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;background:rgba(120,120,128,.18);color:var(--mute);font-size:15px;font-weight:600;display:grid;place-items:center}
 .seg.sm button{height:34px;padding:0 12px;font-size:14px;background:rgba(120,120,128,.18)}.seg.sm button.on{background:var(--ink)}
 .addset{display:block;width:100%;text-align:left;padding:13px 14px;color:var(--thr);font-weight:600;font-size:16px}
+.tin{display:flex;gap:6px;align-items:center}
+.tin label{display:flex;align-items:baseline;gap:4px;background:rgba(120,120,128,.18);border-radius:10px;padding:8px 10px}
+.fm .tin input{width:2.4ch;padding:0;text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.fm .tin input.dv{width:6ch;text-align:left}
+.tin span{font-size:14px;color:var(--mute);font-weight:500}
+.note.err{color:var(--red)}
 .fm input.pin{padding:13px 16px;min-height:48px;-webkit-appearance:none}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
@@ -221,9 +227,9 @@ const by=Object.fromEntries(D.map(x=>[x.d,x])),byD={...by};
 let MINE={};try{MINE=JSON.parse(localStorage.getItem('runtraining-mine')||'{}')}catch(e){}
 const saveMine=()=>{try{localStorage.setItem('runtraining-mine',JSON.stringify(MINE))}catch(e){}};
 const rlab=s=>s<120||s%60?s+' s':s/60+' min';
-const wlab=w=>w.km?w.km+' km':w.m?(w.m<1000||w.m%1000?w.m+'m':w.m/1000+'k'):(w.sec<60||w.sec%60?w.sec+' s':w.sec/60+' min');
+const wlab=w=>w.km?w.km+' km':w.u==='km'?+(w.m/1000).toFixed(3)+' km':w.m?(w.m<1000||w.m%1000?w.m+'m':w.m/1000+'k'):(w.sec<60||w.sec%60?w.sec+' s':w.sec/60+' min');
 function mkMine(d,o){const t=o.t,u=o.u,PK={1600:'m16',800:'m8',200:'m2',1000:'k1'},p=[];
-  const s=u.map(b=>b.w.km&&b.n===1?(t==='long'?`<b>${b.w.km} km easy</b>`:`Easy ${b.w.km} km`):`<b>${b.n} x ${wlab(b.w)}</b>${b.r?` · ${rlab(b.r.sec)} ${b.r.k==='rest'?'rest':'jog'}`:''}`);
+  const s=u.map(b=>(b.w.km||b.w.u==='km'&&(t==='easy'||t==='long'))&&b.n===1?(t==='long'?`<b>${wlab(b.w)} easy</b>`:`Easy ${wlab(b.w)}`):`<b>${b.n} x ${wlab(b.w)}</b>${b.r?` · ${rlab(b.r.sec)} ${b.r.k==='rest'?'rest':'jog'}`:''}`);
   if(t==='track')for(const b of u)if(b.w.m&&PK[b.w.m]&&!p.includes(PK[b.w.m]))p.push(PK[b.w.m]);
   if(t==='thr')p.push('thr','jog');if(t==='hills')p.push('hill');if(t==='easy'||t==='long')p.push('easy');
   const sp={thr:230,hills:270,track:200,race:205}[t]||300;
@@ -379,8 +385,8 @@ function blocks(x){if(x.u)return x.u;const B=[];
     else if(m=t.match(/^(\d+) x (\d+)(m|k) · (\d+) (s|min) (rest|jog)/i))B.push({n:+m[1],w:{m:+m[2]*(m[3]==='k'?1000:1)},r:{sec:+m[4]*(m[5]==='min'?60:1),k:m[6]==='jog'?'rec':'rest'}});
     else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s (jog|rest)/i))B.push({n:+m[1],w:{sec:+m[2]*60},r:{sec:+m[3],k:m[4]==='jog'?'rec':'rest'}});
   }return B}
-const dur=s=>s%60?(s>60?Math.floor(s/60)+'m'+s%60+'s':s+'s'):s/60+'m';
-const wl=w=>w.km?w.km+'km':w.m?(w.m>=1000?w.m/1000+'km':w.m+'mtr'):dur(w.sec);
+const dur=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return s>=3600?h+'h'+(m?m+'m':'')+(c?c+'s':''):s%60?(s>60?m+'m'+c+'s':s+'s'):s/60+'m'};
+const wl=w=>w.km?w.km+'km':w.m?(w.m>=1000?+(w.m/1000).toFixed(3)+'km':w.m+'mtr'):dur(w.sec);
 // intervals.icu workout text: no step labels (they showed as notes on the watch), and the final recovery is dropped so the workout ends on the last rep
 function gwork(x){const B=blocks(x),L=[];
   B.forEach((b,i)=>{const last=i===B.length-1,W='- '+wl(b.w),R=b.r?'- '+dur(b.r.sec)+' intensity='+(b.r.k==='rest'?'rest':'recover'):null;
@@ -389,8 +395,8 @@ function gwork(x){const B=blocks(x),L=[];
     if(b.n>2)L.push((b.n-1)+'x',W,R,'');else if(b.n===2)L.push(W,R,'');
     L.push(W,'')});
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
-function gname(x){if(x.u)return x.u.map(b=>{const w=b.w;if(w.km)return w.km+'km '+(x.t==='long'?'long':'easy');
-    const l=w.m?(w.m>=1000?w.m/1000+'k':w.m):(w.sec%60?w.sec+'s':w.sec/60+'min');
+function gname(x){if(x.u)return x.u.map(b=>{const w=b.w;if(w.km||w.u==='km'&&(x.t==='easy'||x.t==='long')&&b.n===1)return (w.km||+(w.m/1000).toFixed(2))+'km '+(x.t==='long'?'long':'easy');
+    const l=w.km?w.km+'k':w.m?(w.m>=1000?+(w.m/1000).toFixed(2)+'k':w.m):dur(w.sec).replace(/m$/,'min').replace(/^(\d+)m(\d+)s$/,'$1:$2');
     return (b.n>1||!w.m?b.n+'x':'')+l+(x.t==='hills'?' hills':'')+(b.r?` (${b.r.sec})`:'')}).join(', ')||x.ti;
   const N=[];
   for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;if(/warm-up|cool-down/i.test(t))continue;
@@ -436,7 +442,7 @@ async function laps(a){const el=$('laps');if(!el||!gkey)return;
 let ft='easy';
 const PT=['track','thr','hills','easy','long','race'];
 const PDEF={track:()=>[{n:6,w:{m:800},r:{sec:90,k:'rest'}}],thr:()=>[{n:4,w:{sec:420},r:{sec:90,k:'rec'}}],hills:()=>[{n:10,w:{sec:60},r:{sec:90,k:'rec'}}],
-  easy:()=>[{n:1,w:{km:8}}],long:()=>[{n:1,w:{km:16}}],race:()=>[{n:1,w:{m:5000}}]};
+  easy:()=>[{n:1,w:{m:8000,u:'km'}}],long:()=>[{n:1,w:{m:16000,u:'km'}}],race:()=>[{n:1,w:{m:5000,u:'km'}}]};
 const WO=[['Distance',[100,150,200,300,400,500,600,800,1000,1200,1500,1600,2000,3000,5000,10000].map(v=>['m:'+v,wlab({m:v})])],
   ['Time',[10,15,20,30,45,...Array.from({length:20},(_,i)=>(i+1)*60),25*60,30*60].map(v=>['s:'+v,wlab({sec:v})])],
   ['Run',Array.from({length:35},(_,i)=>i+1).map(v=>['k:'+v,v+' km'])]];
@@ -447,15 +453,16 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
   $('sh-d').textContent='';$('sh-t').textContent=PLold?'Edit session':'Plan a session';$('sh-p').innerHTML='Build it here, then send it to Garmin';
   const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
   const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><select data-f="n">${Array.from({length:30},(_,k)=>opt(k+1,k+1+' ×',k+1===b.n)).join('')}</select>
-    <select data-f="u">${[['m','Distance'],['s','Time'],['k','Run (km)']].map(([u,l])=>opt(u,l,wv(b.w)[0]===u)).join('')}</select>
-    <select data-f="w">${WO.find(([g,o])=>o[0][0][0]===wv(b.w)[0])[1].map(([v,l])=>opt(v,l,v===wv(b.w))).join('')}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
+    <select data-f="u">${opt('d','Distance',!b.w.sec)}${opt('t','Time',!!b.w.sec)}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
+    <div class="row">${b.w.sec?`<div class="tin">${[['th',Math.floor(b.w.sec/3600),'h'],['tm',Math.floor(b.w.sec%3600/60),'min'],['ts',b.w.sec%60,'sec']].map(([f,v,l])=>`<label><input data-f="${f}" inputmode="numeric" maxlength="2" placeholder="0" value="${v||''}"><span>${l}</span></label>`).join('')}</div>`
+      :`<div class="tin"><label><input data-f="dv" class="dv" inputmode="decimal" placeholder="0" value="${b.w.km?b.w.km:b.w.u==='km'?+(b.w.m/1000).toFixed(3):b.w.m||''}"></label></div><div class="seg sm">${[['m','m'],['km','km']].map(([k,l])=>`<button data-f="du" data-k="${k}" class="${(b.w.km||b.w.u==='km'?'km':'m')===k?'on':''}">${l}</button>`).join('')}</div>`}</div>
     <div class="row"><span class="rl">Recovery</span><select data-f="r">${RO.map(v=>opt(v,v?rlab(v):'None',v===(b.r?b.r.sec:0))).join('')}</select>
     ${b.r?`<div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${b.r.k===k?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div>`;
   const x=mkMine(PL.d,PL);
   $('bd').innerHTML=`<div class="fm"><div class="lbl">Date</div><div class="grp"><input type="date" id="p-d" value="${PL.d}" class="pin"></div>
   <div class="lbl">Type</div><div class="seg" id="p-t">${PT.map(k=>`<button data-t="${k}" class="${k===PL.t?'on':''}"><i style="background:var(${TY[k][1]})"></i>${TY[k][0]}</button>`).join('')}</div>
   <div class="lbl">Session</div><div class="grp" id="p-b">${PL.u.map(blk).join('')}<button class="addset" id="p-a">+ Add a set</button></div>
-  <p class="note">On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.</p>
+  <p class="note" id="p-pv">On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.</p>
   <div class="lbl">Name (optional)</div><div class="grp"><input id="p-n" class="pin" placeholder="${TY[PL.t][0]}" value="${esc(PL.ti)}"></div>
   <div class="lbl">Notes (optional, stay in the app)</div><div class="grp"><textarea id="p-x" rows="3" placeholder="e.g. On the track with the club">${esc(PL.n)}</textarea></div>
   <button class="dn go" id="p-g">Save and add to Garmin</button><button class="dn" id="p-s">Save only</button></div>`;
@@ -465,13 +472,20 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
   $('p-a').onclick=()=>{const L=PL.u[PL.u.length-1];PL.u.push(JSON.parse(JSON.stringify(L.w.km?{n:6,w:{sec:20},r:{sec:60,k:'rec'}}:L)));redo()};
   $('p-b').onchange=e=>{const el=e.target,b=PL.u[+el.closest('.blk').dataset.i],f=el.dataset.f;
     if(f==='n')b.n=+el.value;
-    if(f==='u'){const u=el.value;b.w=u==='k'?{km:8}:u==='m'?{m:400}:{sec:60}}
-    if(f==='w'){const[t,v]=el.value.split(':');b.w=t==='k'?{km:+v}:t==='m'?{m:+v}:{sec:+v}}
+    if(el.tagName==='INPUT')return;
+    if(f==='u'){b.w=el.value==='t'?{sec:60}:{m:400}}
     if(f==='r'){const v=+el.value;b.r=v?{sec:v,k:b.r?b.r.k:(PL.t==='track'||PL.t==='race'?'rest':'rec')}:undefined;if(!v)delete b.r}
     redo()};
+  $('p-b').oninput=e=>{const el=e.target;if(el.tagName!=='INPUT')return;const bl=el.closest('.blk'),b=PL.u[+bl.dataset.i],f=el.dataset.f;
+    if(f==='dv'){el.value=el.value.replace(/[^\d.,]/g,'').replace(',','.');const v=parseFloat(el.value)||0;b.w=(b.w.km||b.w.u==='km')?{m:Math.round(v*1000),u:'km'}:{m:Math.round(v)}}
+    else{el.value=el.value.replace(/\D/g,'').slice(0,2);if(f!=='th'&&+el.value>59)el.value='59';const g=k=>+(bl.querySelector(`[data-f="${k}"]`).value||0);b.w={sec:g('th')*3600+g('tm')*60+g('ts')}}
+    const x=mkMine(PL.d,PL);$('p-pv').innerHTML=`On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.`};
+  $('p-b').addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='INPUT')setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(_){t.select()}},0)});
   $('p-b').onclick=e=>{const el=e.target.closest('[data-f]');if(!el)return;const i=+el.closest('.blk').dataset.i;
+    if(el.dataset.f==='du'){const b=PL.u[i],m=b.w.km?b.w.km*1000:b.w.m||0,km=el.dataset.k==='km';
+      b.w=km?{m,u:'km'}:{m};redo()}
     if(el.dataset.f==='x'){PL.u.splice(i,1);redo()}if(el.dataset.f==='k'){PL.u[i].r.k=el.dataset.k;redo()}};
-  const store=g=>{keep();const o={t:PL.t,ti:PL.ti,n:PL.n,u:PL.u};
+  const store=g=>{keep();if(PL.u.some(b=>!(b.w.sec||b.w.m||b.w.km))){const n=$('p-pv');n.className='note err';n.textContent='Every set needs a distance or a time.';return}const o={t:PL.t,ti:PL.ti,n:PL.n,u:PL.u};
     if(PLold&&PLold!==PL.d){delete MINE[PLold];if(byD[PLold])by[PLold]=byD[PLold];else delete by[PLold]}
     MINE[PL.d]=o;saveMine();by[PL.d]=mkMine(PL.d,o);const d=PL.d;PL=null;PLold=null;thud();
     sel=d;const t=pd(d);ym=[t.getFullYear(),t.getMonth()];render();list();
@@ -608,7 +622,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='37';
+const V='38';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
