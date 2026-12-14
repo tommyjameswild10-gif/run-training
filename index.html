@@ -337,6 +337,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();pop.classLi
 addEventListener('resize',()=>{vp.style.height=P[1].offsetHeight+'px'});
 render();list();
 }
+// update check: if a newer version is on the server, load it straight away
+const V='3';
+function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
+  if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
+chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
 </script>
 </body>
 </html>
