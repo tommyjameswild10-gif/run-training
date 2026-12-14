@@ -438,7 +438,7 @@ const PT=['track','thr','hills','easy','long','race'];
 const PDEF={track:()=>[{n:6,w:{m:800},r:{sec:90,k:'rest'}}],thr:()=>[{n:4,w:{sec:420},r:{sec:90,k:'rec'}}],hills:()=>[{n:10,w:{sec:60},r:{sec:90,k:'rec'}}],
   easy:()=>[{n:1,w:{km:8}}],long:()=>[{n:1,w:{km:16}}],race:()=>[{n:1,w:{m:5000}}]};
 const WO=[['Distance',[100,150,200,300,400,500,600,800,1000,1200,1500,1600,2000,3000,5000,10000].map(v=>['m:'+v,wlab({m:v})])],
-  ['Time',[10,15,20,30,45,60,90,120,180,240,300,360,420,480,600,720,900,1200].map(v=>['s:'+v,wlab({sec:v})])],
+  ['Time',[10,15,20,30,45,...Array.from({length:20},(_,i)=>(i+1)*60),25*60,30*60].map(v=>['s:'+v,wlab({sec:v})])],
   ['Run',Array.from({length:35},(_,i)=>i+1).map(v=>['k:'+v,v+' km'])]];
 const RO=[0,30,45,60,75,90,120,150,180,240,300];
 const wv=w=>w.km?'k:'+w.km:w.m?'m:'+w.m:'s:'+w.sec;
@@ -447,7 +447,8 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
   $('sh-d').textContent='';$('sh-t').textContent=PLold?'Edit session':'Plan a session';$('sh-p').innerHTML='Build it here, then send it to Garmin';
   const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
   const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><select data-f="n">${Array.from({length:30},(_,k)=>opt(k+1,k+1+' ×',k+1===b.n)).join('')}</select>
-    <select data-f="w">${WO.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,l])=>opt(v,l,v===wv(b.w))).join('')}</optgroup>`).join('')}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
+    <select data-f="u">${[['m','Distance'],['s','Time'],['k','Run (km)']].map(([u,l])=>opt(u,l,wv(b.w)[0]===u)).join('')}</select>
+    <select data-f="w">${WO.find(([g,o])=>o[0][0][0]===wv(b.w)[0])[1].map(([v,l])=>opt(v,l,v===wv(b.w))).join('')}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
     <div class="row"><span class="rl">Recovery</span><select data-f="r">${RO.map(v=>opt(v,v?rlab(v):'None',v===(b.r?b.r.sec:0))).join('')}</select>
     ${b.r?`<div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${b.r.k===k?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div>`;
   const x=mkMine(PL.d,PL);
@@ -464,6 +465,7 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
   $('p-a').onclick=()=>{const L=PL.u[PL.u.length-1];PL.u.push(JSON.parse(JSON.stringify(L.w.km?{n:6,w:{sec:20},r:{sec:60,k:'rec'}}:L)));redo()};
   $('p-b').onchange=e=>{const el=e.target,b=PL.u[+el.closest('.blk').dataset.i],f=el.dataset.f;
     if(f==='n')b.n=+el.value;
+    if(f==='u'){const u=el.value;b.w=u==='k'?{km:8}:u==='m'?{m:400}:{sec:60}}
     if(f==='w'){const[t,v]=el.value.split(':');b.w=t==='k'?{km:+v}:t==='m'?{m:+v}:{sec:+v}}
     if(f==='r'){const v=+el.value;b.r=v?{sec:v,k:b.r?b.r.k:(PL.t==='track'||PL.t==='race'?'rest':'rec')}:undefined;if(!v)delete b.r}
     redo()};
@@ -606,7 +608,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='36';
+const V='37';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
