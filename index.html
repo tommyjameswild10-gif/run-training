@@ -123,6 +123,39 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .db{height:34px;padding:0 12px;border-radius:999px;background:rgba(120,120,128,.18);font-size:14px;font-weight:600;color:var(--mute)}.db.on{background:var(--ink);color:var(--bg)}
 .pv{display:flex;gap:12px;padding:10px 14px;border-bottom:.5px solid var(--sep);font-size:15px;line-height:1.45}.pv:last-child{border-bottom:0}
 .pv>span:first-child{width:56px;flex:none;color:var(--mute)}.pv i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}.pv em{color:var(--mute);font-style:normal}
+.ir{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;font-size:17px}
+.ir+.ir::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.ir>span:first-child{display:flex;align-items:center;flex:none}.ir.sm{font-size:15px;min-height:44px}.ir.sm>span:first-child{flex:1}
+.mu{color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;margin-right:10px;display:inline-block}
+.iv{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.ti{display:inline-flex;align-items:baseline;gap:3px;color:var(--mute)}
+.fm .ti input{width:2.2ch;padding:0;border:0;background:none;text-align:right;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.fm .ti input.dv{width:5ch}.fm #w-m{width:3.2ch}
+.ti span{font-size:17px;margin-right:4px}
+.fm .itx{flex:1;text-align:right;padding:0;font-size:17px;color:var(--ink);-webkit-user-select:text;user-select:text}.fm .itx::placeholder{color:var(--mute)}
+.fm .idate{width:auto;flex:none;font-size:17px;color:var(--thr);background:none;border:0;padding:0;text-align:right;-webkit-appearance:none;appearance:none}
+.isel{position:relative;display:inline-flex;align-items:center;color:var(--mute)}
+.isel::after{content:"";width:7px;height:12px;margin-left:6px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 12'%3E%3Cpath d='M1 4.5 3.5 2 6 4.5M1 7.5 3.5 10 6 7.5' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 12'%3E%3Cpath d='M1 4.5 3.5 2 6 4.5M1 7.5 3.5 10 6 7.5' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.fm .isel select{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;font:inherit;font-size:17px;color:var(--mute);text-align:right;text-align-last:right;direction:rtl}
+.fm .isel select option{direction:ltr}
+.sc{display:inline-flex;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));border-radius:9px;padding:2px;gap:2px}
+.sc button{min-width:44px;height:28px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink);transition:background .2s,box-shadow .2s}
+.sc button.on{background:light-dark(#fff,#636366);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+.sc.wide{display:flex;width:100%;margin-top:6px}.sc.wide button{flex:1;height:32px;font-size:14px}
+.ist{display:inline-flex;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));border-radius:8px;margin-left:8px}
+.ist button{width:46px;height:32px;font-size:20px;font-weight:400;color:var(--ink)}.ist button+button{border-left:.5px solid var(--sep)}
+.isw{position:relative;width:51px;height:31px;border-radius:16px;background:light-dark(rgba(120,120,128,.16),rgba(120,120,128,.32));transition:background .25s}
+.isw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s var(--ease)}
+.isw.on{background:#34c759}.isw.on i{transform:translateX(20px)}
+.days{display:flex;justify-content:space-between;padding:10px 14px}
+.days button{width:36px;height:36px;border-radius:50%;font-size:15px;font-weight:600;color:var(--ink);background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));transition:background .2s,color .2s}
+.days button.on{background:var(--thr);color:#fff}
+.iadd{display:block;width:100%;margin-top:10px;padding:13px 16px;border-radius:12px;background:var(--cell);text-align:left;color:var(--thr);font-size:17px}
+.lbl .lx{float:right;color:var(--red);font-size:13px}
+.ptb{display:block;width:100%;height:50px;margin-top:6px;color:var(--thr);font-size:17px}
+.grp.blk{padding:0;display:block}
+.fm textarea{-webkit-user-select:text;user-select:text}
 .fm input.pin{padding:13px 16px;min-height:48px;-webkit-appearance:none}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
@@ -477,40 +510,40 @@ const rk=()=>PL&&(PL.t==='track'||PL.t==='race')?'rest':'rec';
 function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=null}
   $('sh-d').textContent='';$('sh-t').textContent=PLold?'Edit session':'Plan a session';$('sh-p').innerHTML='Build it here, then send it to Garmin';
   const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
-  const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><div class="tin"><label><input data-f="n" inputmode="numeric" maxlength="2" placeholder="0" value="${b.n||''}"><span>×</span></label></div>
-    <select data-f="u">${opt('d','Distance',!b.w.sec)}${opt('t','Time',!!b.w.sec)}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
-    <div class="row">${b.w.sec?`<div class="tin">${[['th',Math.floor(b.w.sec/3600),'h'],['tm',Math.floor(b.w.sec%3600/60),'min'],['ts',b.w.sec%60,'sec']].map(([f,v,l])=>`<label><input data-f="${f}" inputmode="numeric" maxlength="2" placeholder="0" value="${v||''}"><span>${l}</span></label>`).join('')}</div>`
-      :`<div class="tin"><label><input data-f="dv" class="dv" inputmode="decimal" placeholder="0" value="${b.w.km?b.w.km:b.w.u==='km'?+(b.w.m/1000).toFixed(3):b.w.m||''}"></label></div><div class="seg sm">${[['m','m'],['km','km']].map(([k,l])=>`<button data-f="du" data-k="${k}" class="${(b.w.km||b.w.u==='km'?'km':'m')===k?'on':''}">${l}</button>`).join('')}</div>`}</div>
-    <div class="row"><span class="rl">Recovery</span><div class="tin">${[['rm',Math.floor((b.r?b.r.sec:0)/60),'min'],['rs',(b.r?b.r.sec:0)%60,'sec']].map(([f,v,l])=>`<label><input data-f="${f}" inputmode="numeric" maxlength="2" placeholder="0" value="${v||''}"><span>${l}</span></label>`).join('')}</div>
-    <div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${(b.r?b.r.k:rk())===k?'on':''}">${l}</button>`).join('')}</div></div></div>`;
-  const x=mkMine(PL.d,PL);
-  $('bd').innerHTML=`<div class="fm">${PLold?'':modeSeg('add')}<div class="lbl">Date</div><div class="grp"><input type="date" id="p-d" value="${PL.d}" class="pin"></div>
-  <div class="lbl">Type</div><div class="seg" id="p-t">${PT.map(k=>`<button data-t="${k}" class="${k===PL.t?'on':''}"><i style="background:var(${TY[k][1]})"></i>${TY[k][0]}</button>`).join('')}</div>
-  ${PL.t==='gym'?`<div class="lbl">Session</div><div class="seg" id="p-gy">${[1,2].map(g=>`<button data-g="${g}" class="${(PL.g||1)===g?'on':''}">Strength ${g===1?'A':'B'}</button>`).join('')}</div><div class="grp" style="margin-top:10px">${GYM[PL.g||1].map(e=>`<div class="r2"><span>${e[0]}</span><span>${e[1]}</span></div>`).join('')}</div><p class="note" id="p-pv"></p>`
-  :`<div class="lbl">Session</div><div class="grp" id="p-b">${PL.u.map(blk).join('')}<button class="addset" id="p-a">+ Add a set</button></div>
-  <p class="note" id="p-pv">On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.</p>`}
-  <div class="lbl">Name (optional)</div><div class="grp"><input id="p-n" class="pin" placeholder="${TY[PL.t][0]}" value="${esc(PL.ti)}"></div>
-  <div class="lbl">Notes (optional, stay in the app)</div><div class="grp"><textarea id="p-x" rows="3" placeholder="e.g. On the track with the club">${esc(PL.n)}</textarea></div>
-  ${PL.t==='gym'?'<button class="dn go" id="p-s">Save</button>':'<button class="dn go" id="p-g">Save and add to Garmin</button><button class="dn" id="p-s">Save only</button>'}</div>`;
+  const sc=(f,o,v)=>`<div class="sc">${o.map(([k,l])=>`<button data-f="${f}" data-k="${k}" class="${v===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const ti=(f,v,l,w)=>`<label class="ti"><input data-f="${f}" inputmode="numeric" maxlength="${w||2}" placeholder="0" value="${v||''}"><span>${l}</span></label>`;
+  const blk=(b,i)=>`<div class="lbl">Set ${i+1}${PL.u.length>1?`<button class="lx" data-f="x">Remove</button>`:''}</div><div class="grp blk" data-i="${i}">
+    <div class="ir"><span>Reps</span><span class="iv">${ti('n',b.n,'×')}</span></div>
+    <div class="ir"><span>Each rep</span>${sc('u',[['d','Distance'],['t','Time']],b.w.sec?'t':'d')}</div>
+    <div class="ir"><span>${b.w.sec?'Time':'Distance'}</span><span class="iv">${b.w.sec?ti('th',Math.floor(b.w.sec/3600),'h')+ti('tm',Math.floor(b.w.sec%3600/60),'min')+ti('ts',b.w.sec%60,'s')
+      :`<label class="ti"><input data-f="dv" class="dv" inputmode="decimal" placeholder="0" value="${b.w.km?b.w.km:b.w.u==='km'?+(b.w.m/1000).toFixed(3):b.w.m||''}"></label>${sc('du',[['m','m'],['km','km']],b.w.km||b.w.u==='km'?'km':'m')}`}</span></div>
+    <div class="ir"><span>Recovery</span><span class="iv">${ti('rm',Math.floor((b.r?b.r.sec:0)/60),'min')+ti('rs',(b.r?b.r.sec:0)%60,'s')}</span></div>
+    <div class="ir"><span>Recovery type</span>${sc('k',[['rest','Rest'],['rec','Jog']],b.r?b.r.k:rk())}</div></div>`;
+  const x=mkMine(PL.d,PL),pv=`<b>${esc(gname(x))}</b> · about ${x.k} km. The workout ends on your last rep.`;
+  $('bd').innerHTML=`<div class="fm">${PLold?'':modeSeg('add')}
+  <div class="grp" style="margin-top:14px"><div class="ir"><span>Date</span><input type="date" id="p-d" class="idate" value="${PL.d}"></div>
+  <div class="ir"><span><i class="dot" style="background:var(${TY[PL.t][1]})"></i>Type</span><label class="isel"><select id="p-ty">${PT.map(k=>opt(k,TY[k][0],k===PL.t)).join('')}</select></label></div>
+  <div class="ir"><span>Name</span><input id="p-n" class="itx" placeholder="${TY[PL.t][0]}" value="${esc(PL.ti)}"></div></div>
+  ${PL.t==='gym'?`<div class="lbl">Session</div><div class="grp"><div class="ir"><span>Strength</span>${sc('g',[['1','A'],['2','B']],String(PL.g||1))}</div>${GYM[PL.g||1].map(e=>`<div class="ir sm"><span>${e[0]}</span><span class="mu">${e[1]}</span></div>`).join('')}</div><p class="note" id="p-pv"></p>`
+  :`<div id="p-b">${PL.u.map(blk).join('')}</div><button class="iadd" id="p-a">Add a set</button><p class="note" id="p-pv">${pv}</p>`}
+  <div class="lbl">Notes</div><div class="grp"><textarea id="p-x" rows="3" placeholder="Stay in the app, not sent to Garmin">${esc(PL.n)}</textarea></div>
+  ${PL.t==='gym'?'<button class="dn go" id="p-s">Save</button>':'<button class="dn go" id="p-g">Save and add to Garmin</button><button class="ptb" id="p-s">Save without sending</button>'}</div>`;
   bindMode();
   const keep=()=>{PL.ti=$('p-n').value.trim();PL.n=$('p-x').value.trim();PL.d=$('p-d').value||PL.d};
   const redo=()=>{keep();const y=$('bd').scrollTop;form();$('bd').scrollTop=y;tick()};
-  $('p-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===PL.t)return;PL.t=b.dataset.t;PL.u=PDEF[PL.t]();redo()};
-  if(PL.t==='gym'){$('p-gy').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;PL.g=+b.dataset.g;redo()}}
+  $('p-ty').onchange=e=>{PL.t=e.target.value;PL.u=PDEF[PL.t]();redo()};
+  if(PL.t==='gym'){$('bd').querySelector('.sc').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;PL.g=+b.dataset.k;redo()}}
   else{
   $('p-a').onclick=()=>{const L=PL.u[PL.u.length-1];PL.u.push(JSON.parse(JSON.stringify(L.w.km?{n:6,w:{sec:20},r:{sec:60,k:'rec'}}:L)));redo()};
-  $('p-b').onchange=e=>{const el=e.target,b=PL.u[+el.closest('.blk').dataset.i],f=el.dataset.f;
-    if(el.tagName==='INPUT')return;
-    if(f==='u'){b.w=el.value==='t'?{sec:60}:{m:400}}
-    redo()};
   $('p-b').oninput=e=>{const el=e.target;if(el.tagName!=='INPUT')return;const bl=el.closest('.blk'),b=PL.u[+bl.dataset.i],f=el.dataset.f;
     if(f==='n'){el.value=el.value.replace(/\D/g,'').slice(0,2);b.n=+el.value||0}
     else if(f==='rm'||f==='rs'){el.value=el.value.replace(/\D/g,'').slice(0,2);if(f==='rs'&&+el.value>59)el.value='59';const g=k=>+(bl.querySelector(`[data-f="${k}"]`).value||0);b.r={sec:g('rm')*60+g('rs'),k:b.r?b.r.k:rk()}}
     else if(f==='dv'){el.value=el.value.replace(/[^\d.,]/g,'').replace(',','.');const v=parseFloat(el.value)||0;b.w=(b.w.km||b.w.u==='km')?{m:Math.round(v*1000),u:'km'}:{m:Math.round(v)}}
     else{el.value=el.value.replace(/\D/g,'').slice(0,2);if(f!=='th'&&+el.value>59)el.value='59';const g=k=>+(bl.querySelector(`[data-f="${k}"]`).value||0);b.w={sec:g('th')*3600+g('tm')*60+g('ts')}}
-    const x=mkMine(PL.d,PL);$('p-pv').innerHTML=`On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.`};
+    const x=mkMine(PL.d,PL);$('p-pv').innerHTML=`<b>${esc(gname(x))}</b> · about ${x.k} km. The workout ends on your last rep.`};
   $('p-b').addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='INPUT')setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(_){t.select()}},0)});
-  $('p-b').onclick=e=>{const el=e.target.closest('[data-f]');if(!el)return;const i=+el.closest('.blk').dataset.i;
+  $('p-b').onclick=e=>{const el=e.target.closest('[data-f]');if(!el)return;const bk=el.closest('.blk')||el.parentElement.nextElementSibling,i=+bk.dataset.i;
+    if(el.dataset.f==='u'){const b=PL.u[i];if((el.dataset.k==='t')!==!!b.w.sec){b.w=el.dataset.k==='t'?{sec:60}:{m:400}};redo();return}
     if(el.dataset.f==='du'){const b=PL.u[i],m=b.w.km?b.w.km*1000:b.w.m||0,km=el.dataset.k==='km';
       b.w=km?{m,u:'km'}:{m};redo()}
     if(el.dataset.f==='x'){PL.u.splice(i,1);redo()}if(el.dataset.f==='k'){const b=PL.u[i];b.r={sec:b.r?b.r.sec:0,k:el.dataset.k};redo()}};
@@ -783,29 +816,32 @@ let wpOk=0;
 function wform(){if(!wpOk){wpInit();wpOk=1}const P=WP,bl=baseline(P.start);
   $('sh-d').textContent='';$('sh-t').textContent='Plan my weeks';$('sh-p').innerHTML='Built from your Garmin runs and past blocks';
   const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
+  const stp=(id,v,l)=>`<span class="iv"><span class="mu">${v}${l?' '+l:''}</span><span class="ist" id="${id}"><button data-s="-1" aria-label="Fewer">−</button><button data-s="1" aria-label="More">+</button></span></span>`;
+  const LS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   $('bd').innerHTML=`<div class="fm">${modeSeg('wk')}
-  <div class="lbl">Start</div><div class="grp"><input type="date" id="w-s" class="pin" value="${P.start}"></div>
-  <div class="lbl">Weeks</div><div class="seg" id="w-n">${[1,2,3,4,5,6].map(n=>`<button data-n="${n}" class="${P.weeks===n?'on':''}">${n}</button>`).join('')}</div>
-  <div class="lbl">Training for</div><div class="seg" id="w-g">${GOALS.map(g=>`<button data-g="${g[0]}" class="${P.goal===g[0]?'on':''}">${g[1]}</button>`).join('')}</div>
-  <div class="lbl">Your week</div><div class="grp" id="w-l">${WD.map((n,i)=>`<div class="wl"><span>${n}</span><select data-i="${i}">${LAY.map(([k,l])=>opt(k,l,P.lay[i]===k)).join('')}</select><button data-d="${i}" class="db${P.dbl[i]?' on':''}">Double</button></div>`).join('')}</div>
-  <p class="note">Double adds a short easy second run that day.</p>
-  <div class="lbl">Most km in a week</div><div class="grp"><input id="w-m" class="pin" inputmode="numeric" value="${P.max}"></div>
-  <div class="lbl">Strength sessions a week</div><div class="seg" id="w-y">${[0,1,2,3].map(n=>`<button data-y="${n}" class="${P.gym===n?'on':''}">${n}</button>`).join('')}</div>
-  <div class="lbl">Race</div><div class="seg" id="w-r"><button data-r="0" class="${P.race?'':'on'}">No race</button><button data-r="1" class="${P.race?'on':''}">Add a race</button></div>
-  ${P.race?`<div class="grp" style="margin-top:10px"><input type="date" id="w-rd" class="pin" value="${P.rd}"></div><div class="seg" id="w-rt" style="margin-top:10px">${GOALS.slice(1).map(g=>`<button data-t="${g[0]}" class="${P.rdist===g[0]?'on':''}">${g[1]}</button>`).join('')}</div>`:''}
-  <p class="note">${bl.prev?`Carries on from your block that started ${fmt(bl.prev.start)}. `:''}Last 3 weeks on Garmin: ${bl.W.map(v=>Math.round(v)+' km').join(', ')}. Races already on your calendar are tapered for automatically.</p>
-  <button class="dn go" id="w-p">Preview</button></div>`;
+  <div class="grp" style="margin-top:14px"><div class="ir"><span>Start</span><input type="date" id="w-s" class="idate" value="${P.start}"></div>
+  <div class="ir"><span>Weeks</span>${stp('w-n',P.weeks)}</div>
+  <div class="ir"><span>Training for</span><label class="isel"><select id="w-g">${GOALS.map(g=>opt(g[0],g[1],P.goal===g[0])).join('')}</select></label></div></div>
+  <div class="lbl">Your week</div><div class="grp" id="w-l">${LS.map((n,i)=>`<div class="ir"><span><i class="dot" style="background:var(${(TY[P.lay[i]]||TY.rest)[1]})"></i>${n}</span><label class="isel"><select data-i="${i}">${LAY.map(([k,l])=>opt(k,l,P.lay[i]===k)).join('')}</select></label></div>`).join('')}</div>
+  <div class="lbl">Double days</div><div class="grp"><div class="days" id="w-d">${WD.map((n,i)=>`<button data-d="${i}" class="${P.dbl[i]?'on':''}" aria-label="${LS[i]}">${n[0]}</button>`).join('')}</div></div>
+  <p class="note">Adds a short, easy second run on those days.</p>
+  <div class="grp" style="margin-top:22px"><div class="ir"><span>Most km in a week</span><span class="iv"><label class="ti"><input id="w-m" inputmode="numeric" maxlength="3" value="${P.max}"><span>km</span></label></span></div>
+  <div class="ir"><span>Strength sessions a week</span>${stp('w-y',P.gym)}</div>
+  <div class="ir"><span>Race</span><button class="isw${P.race?' on':''}" id="w-r" aria-label="Race" role="switch" aria-checked="${!!P.race}"><i></i></button></div>
+  ${P.race?`<div class="ir"><span>Race day</span><input type="date" id="w-rd" class="idate" value="${P.rd}"></div><div class="ir"><span>Distance</span><label class="isel"><select id="w-rt">${GOALS.slice(1).map(g=>opt(g[0],g[1],P.rdist===g[0])).join('')}</select></label></div>`:''}</div>
+  <p class="note">${bl.prev?`Carries on from your block that started ${fmt(bl.prev.start)}. `:''}Last 3 weeks on Garmin: ${bl.W.map(v=>Math.round(v)+' km').join(', ')}. Races already on your calendar get a taper automatically.</p>
+  <button class="dn go" id="w-p">Preview plan</button></div>`;
   const sv=()=>{saveWP();const y=$('bd').scrollTop;wform();$('bd').scrollTop=y;tick()};
   $('w-s').onchange=e=>{P.start=e.target.value||P.start;if(P.rd<P.start)P.rd=addD(P.start,P.weeks*7-1);sv()};
-  $('w-n').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;P.weeks=+b.dataset.n;P.rd=addD(P.start,P.weeks*7-1);sv()};
-  $('w-g').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;P.goal=b.dataset.g;if(P.goal!=='fit')P.rdist=P.goal;sv()};
+  $('w-n').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;P.weeks=clamp(P.weeks+ +b.dataset.s,1,6);P.rd=addD(P.start,P.weeks*7-1);sv()};
+  $('w-g').onchange=e=>{P.goal=e.target.value;if(P.goal!=='fit')P.rdist=P.goal;sv()};
   $('w-l').onchange=e=>{const s=e.target.closest('select');if(!s)return;const i=+s.dataset.i;if(s.value==='long')P.lay=P.lay.map(v=>v==='long'?'easy':v);P.lay[i]=s.value;sv()};
-  $('w-l').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;P.dbl[+b.dataset.d]^=1;sv()};
+  $('w-d').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;P.dbl[+b.dataset.d]^=1;sv()};
   $('w-m').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);P.max=+e.target.value||60;saveWP()};
-  $('w-y').onclick=e=>{const b=e.target.closest('[data-y]');if(!b)return;P.gym=+b.dataset.y;sv()};
-  $('w-r').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;P.race=+b.dataset.r;sv()};
+  $('w-y').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;P.gym=clamp(P.gym+ +b.dataset.s,0,3);sv()};
+  $('w-r').onclick=()=>{P.race=P.race?0:1;sv()};
   if($('w-rd'))$('w-rd').onchange=e=>{P.rd=e.target.value||P.rd;sv()};
-  if($('w-rt'))$('w-rt').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;P.rdist=b.dataset.t;sv()};
+  if($('w-rt'))$('w-rt').onchange=e=>{P.rdist=e.target.value;sv()};
   bindMode();
   $('w-p').onclick=()=>{if(P.race&&(P.rd<P.start||P.rd>addD(P.start,P.weeks*7-1))){$('w-p').insertAdjacentHTML('afterend','<p class="note err">Pick a race date inside the block, or add more weeks.</p>');return}
     GEN=genPlan();wprev()}}
@@ -817,11 +853,11 @@ function wprev(){const G=GEN;$('sh-t').textContent='Your plan';$('sh-p').innerHT
       const L=[...own.map(x=>`<i style="background:${col(x.t)}"></i>${esc(x.ti)} (yours)`),...S.map(s=>{const x=mkMine(d,{...s,id:'_'});return `<i style="background:${col(x.t)}"></i>${x.t==='gym'?'Strength '+(x.g===1?'A':'B'):x.t==='easy'||x.t==='long'?esc(strip(x.s.join(' + '))):esc(x.ti)+' · '+esc(strip(x.s.join(', ')))}`})];
       h+=`<div class="pv"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}</span><span>${L.length?L.join('<br>'):'<em>Rest</em>'}</span></div>`}
     h+='</div>'}
-  h+=`<button class="dn go" id="w-a">Add to calendar</button><button class="dn" id="w-b">Back</button><p class="note">This replaces any plan sessions in these weeks. Sessions you've added yourself stay. You can still edit or delete any session afterwards.</p></div>`;
+  h+=`<button class="dn go" id="w-a">Add to calendar</button><button class="ptb" id="w-b">Back</button><p class="note">This replaces any plan sessions in these weeks. Sessions you've added yourself stay. You can still edit or delete any session afterwards.</p></div>`;
   $('bd').innerHTML=h;$('bd').scrollTop=0;
   $('w-b').onclick=()=>{wform()};
   $('w-a').onclick=()=>{const id=planCommit(G);thud();sel=G.start;const t=pd(sel);ym=[t.getFullYear(),t.getMonth()];render();list();
-    $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Added ${G.out.length} sessions to your calendar.</p><button class="dn gar" id="w-ga">Add all runs to Garmin</button><p class="gnote" id="w-gn"></p><button class="dn" id="w-x">Done</button></div>`;
+    $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Added ${G.out.length} sessions to your calendar.</p><button class="dn go" id="w-ga">Add all runs to Garmin</button><p class="gnote" id="w-gn"></p><button class="ptb" id="w-x">Done</button></div>`;
     $('w-x').onclick=close;$('w-ga').onclick=()=>gsendAll(id)}}
 async function gsendAll(id){const b=$('w-ga'),n=$('w-gn');if(!gkey){gsetup(()=>{mode='wk';wprev()});return}
   const body=[];for(const d in MINE)for(const o of MINE[d])if(o.gen===id&&o.t!=='gym'){const x=mkMine(d,o);body.push({category:'WORKOUT',type:'Run',start_date_local:d+'T00:00:00',name:gname(x),external_id:'rt-'+x.key,description:gwork(x)})}
@@ -829,7 +865,7 @@ async function gsendAll(id){const b=$('w-ga'),n=$('w-gn');if(!gkey){gsetup(()=>{
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok)throw new Error('HTTP '+res.status);thud();b.textContent=`✓ ${body.length} runs added to Garmin`;n.textContent='They sync to Garmin Connect shortly.'}
   catch(e){b.disabled=false;b.textContent='Add all runs to Garmin';n.className='gnote err';n.textContent='Couldn\'t reach intervals.icu ('+(e.message||'network')+').'}}
-const modeSeg=m=>`<div class="seg" id="p-mode" style="margin-top:6px"><button data-v="add" class="${m==='add'?'on':''}">One session</button><button data-v="wk" class="${m==='wk'?'on':''}">Plan my weeks</button></div>`;
+const modeSeg=m=>`<div class="sc wide" id="p-mode"><button data-v="add" class="${m==='add'?'on':''}">One session</button><button data-v="wk" class="${m==='wk'?'on':''}">Plan my weeks</button></div>`;
 function bindMode(){const s=$('p-mode');if(s)s.onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===mode)return;mode=b.dataset.v;fill();tick()}}
 // paces dropdown
 window.renderPop=()=>{const m=Math.floor(FIT.t5/60),s2=Math.round(FIT.t5%60);
@@ -848,7 +884,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='42';
+const V='43';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
