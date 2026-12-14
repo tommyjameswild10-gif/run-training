@@ -104,6 +104,15 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .fm .tms input{width:2.2ch;text-align:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;padding:0}.tms span{font-size:15px;font-weight:600;color:var(--mute)}
 .fm input.key{padding:14px 16px;font-size:16px;font-family:ui-monospace,Menlo,monospace}
 .dn.del{background:var(--cell);color:var(--red)}
+.dn+.dn{margin-top:10px}
+.blk{padding:12px 14px;display:grid;gap:10px;border-bottom:.5px solid var(--sep)}
+.blk .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.blk .rl{font-size:15px;color:var(--mute)}
+.fm select{-webkit-appearance:none;appearance:none;background:rgba(120,120,128,.18);color:var(--ink);border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:16px;font-weight:600}
+.blk .x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;background:rgba(120,120,128,.18);color:var(--mute);font-size:15px;font-weight:600;display:grid;place-items:center}
+.seg.sm button{height:34px;padding:0 12px;font-size:14px;background:rgba(120,120,128,.18)}.seg.sm button.on{background:var(--ink)}
+.addset{display:block;width:100%;text-align:left;padding:13px 14px;color:var(--thr);font-weight:600;font-size:16px}
+.fm input.pin{padding:13px 16px;min-height:48px;-webkit-appearance:none}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;will-change:opacity}
@@ -207,7 +216,20 @@ const D=[
 ['2027-01-03','easy','Easy',6,['Easy 6 km'],['easy'],'Back at uni tomorrow.']
 ].map(([d,t,ti,k,s,p,n,g,gn])=>({d,t,ti,k,s,p,n,g,gn}));
 const POP=[['Easy and long runs','5:00–5:30/km'],['Threshold','3:48–3:53/km'],['1600m reps','3:33–3:36/km'],['1k reps','3:28–3:32/km'],['800m reps','3:22–3:26/km'],['400m reps','3:08–3:15/km'],['200m reps','2:45–2:55/km']];
-const by=Object.fromEntries(D.map(x=>[x.d,x]));
+const by=Object.fromEntries(D.map(x=>[x.d,x])),byD={...by};
+// sessions tommy plans himself with the + button (stored on the phone); they replace any plan session that day
+let MINE={};try{MINE=JSON.parse(localStorage.getItem('runtraining-mine')||'{}')}catch(e){}
+const saveMine=()=>{try{localStorage.setItem('runtraining-mine',JSON.stringify(MINE))}catch(e){}};
+const rlab=s=>s<120||s%60?s+' s':s/60+' min';
+const wlab=w=>w.km?w.km+' km':w.m?(w.m<1000||w.m%1000?w.m+'m':w.m/1000+'k'):(w.sec<60||w.sec%60?w.sec+' s':w.sec/60+' min');
+function mkMine(d,o){const t=o.t,u=o.u,PK={1600:'m16',800:'m8',200:'m2',1000:'k1'},p=[];
+  const s=u.map(b=>b.w.km&&b.n===1?(t==='long'?`<b>${b.w.km} km easy</b>`:`Easy ${b.w.km} km`):`<b>${b.n} x ${wlab(b.w)}</b>${b.r?` · ${rlab(b.r.sec)} ${b.r.k==='rest'?'rest':'jog'}`:''}`);
+  if(t==='track')for(const b of u)if(b.w.m&&PK[b.w.m]&&!p.includes(PK[b.w.m]))p.push(PK[b.w.m]);
+  if(t==='thr')p.push('thr','jog');if(t==='hills')p.push('hill');if(t==='easy'||t==='long')p.push('easy');
+  const sp={thr:230,hills:270,track:200,race:205}[t]||300;
+  const k=Math.max(.5,Math.round(2*u.reduce((a,b)=>a+b.n*(b.w.km||(b.w.m?b.w.m/1000:b.w.sec/sp)),0))/2);
+  return{d,t,ti:o.ti||TY[t][0],k,s,p,n:o.n||'',u,mine:1}}
+for(const d in MINE)by[d]=mkMine(d,MINE[d]);
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 let tdy=iso(new Date());
@@ -345,20 +367,32 @@ const key=()=>mode==='gym'?sel+'-gym':sel;
 // Add to Garmin: sends the session to intervals.icu, which syncs it to Garmin Connect
 const GP={'1600m':['1.6km','3:25-3:29'],'800m':['800mtr','3:22-3:26'],'200m':['200mtr','2:45-2:55'],'1k':['1km','3:28-3:32'],'400m':['400mtr','3:08-3:15']};
 const EZ='5:00-5:30/km Pace';
-function gwork(x){const L=[];
+// sessions as blocks: {n, w:{m}|{km}|{sec}, r:{sec,k:'rest'|'rec'}}
+function blocks(x){if(x.u)return x.u;const B=[];
   for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;
     if(/warm-up|cool-down/i.test(t))continue;
-    else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))L.push('- '+(m[1]||m[2])+'km','');
-    else if(m=t.match(/^5k race/i))L.push('- Race 5km','');
-    else if(m=t.match(/^(\d+) x (\d+) s uphill sprints/i))L.push(m[1]+'x','- Sprint '+m[2]+'s','- Rest 60s intensity=rest','');
-    else if(m=t.match(/^(\d+) x (\d+) s strides/i))L.push(m[1]+'x','- Stride '+m[2]+'s','- Recover 60s intensity=recover','');
-    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill/i))L.push(m[1]+'x','- Hill '+m[2]+(m[3]==='min'?'m':'s'),'- Recover 90s intensity=recover','');
-    else if(m=t.match(/^(\d+) x (\d+(?:m|k)) · (\d+) (s|min) (rest|jog)/i)){const g=GP[m[2]]||[m[2]];
-      L.push(...(m[1]==='1'?[]:[m[1]+'x']),'- '+g[0],'- '+(m[5]==='jog'?'Recover ':'Rest ')+m[3]+(m[4]==='min'?'m':'s')+(m[5]==='jog'?' intensity=recover':' intensity=rest'),'')}
-    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))L.push(m[1]+'x','- '+m[2]+'m','- Recover '+m[3]+'s intensity=recover','');
-  }
+    else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))B.push({n:1,w:{km:+(m[1]||m[2])}});
+    else if(m=t.match(/^5k race/i))B.push({n:1,w:{m:5000}});
+    else if(m=t.match(/^(\d+) x (\d+) s uphill sprints/i))B.push({n:+m[1],w:{sec:+m[2]},r:{sec:60,k:'rest'}});
+    else if(m=t.match(/^(\d+) x (\d+) s strides/i))B.push({n:+m[1],w:{sec:+m[2]},r:{sec:60,k:'rec'}});
+    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill/i))B.push({n:+m[1],w:{sec:+m[2]*(m[3]==='min'?60:1)},r:{sec:90,k:'rec'}});
+    else if(m=t.match(/^(\d+) x (\d+)(m|k) · (\d+) (s|min) (rest|jog)/i))B.push({n:+m[1],w:{m:+m[2]*(m[3]==='k'?1000:1)},r:{sec:+m[4]*(m[5]==='min'?60:1),k:m[6]==='jog'?'rec':'rest'}});
+    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s (jog|rest)/i))B.push({n:+m[1],w:{sec:+m[2]*60},r:{sec:+m[3],k:m[4]==='jog'?'rec':'rest'}});
+  }return B}
+const dur=s=>s%60?(s>60?Math.floor(s/60)+'m'+s%60+'s':s+'s'):s/60+'m';
+const wl=w=>w.km?w.km+'km':w.m?(w.m>=1000?w.m/1000+'km':w.m+'mtr'):dur(w.sec);
+// intervals.icu workout text: no step labels (they showed as notes on the watch), and the final recovery is dropped so the workout ends on the last rep
+function gwork(x){const B=blocks(x),L=[];
+  B.forEach((b,i)=>{const last=i===B.length-1,W='- '+wl(b.w),R=b.r?'- '+dur(b.r.sec)+' intensity='+(b.r.k==='rest'?'rest':'recover'):null;
+    if(!R){if(b.n>1)L.push(b.n+'x',W,'');else L.push(W,'');return}
+    if(!last){if(b.n>1)L.push(b.n+'x');L.push(W,R,'');return}
+    if(b.n>2)L.push((b.n-1)+'x',W,R,'');else if(b.n===2)L.push(W,R,'');
+    L.push(W,'')});
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
-function gname(x){const N=[];
+function gname(x){if(x.u)return x.u.map(b=>{const w=b.w;if(w.km)return w.km+'km '+(x.t==='long'?'long':'easy');
+    const l=w.m?(w.m>=1000?w.m/1000+'k':w.m):(w.sec%60?w.sec+'s':w.sec/60+'min');
+    return (b.n>1||!w.m?b.n+'x':'')+l+(x.t==='hills'?' hills':'')+(b.r?` (${b.r.sec})`:'')}).join(', ')||x.ti;
+  const N=[];
   for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;if(/warm-up|cool-down/i.test(t))continue;
     const sec=(n,u)=>u==='min'?n*60:+n;
     if(m=t.match(/^(\d+) x (\d+)(m|k) · (\d+) (s|min)/i))N.push(`${m[1]}x${m[2]}${m[3]==='k'?'k':''} (${sec(m[4],m[5])})`);
@@ -375,7 +409,7 @@ function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect G
   $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after();sync()}}
 async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
   b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
-  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+sel,description:gwork(x)+(x.n?'\n\n'+x.n:'')}];
+  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+sel,description:gwork(x)}];
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(res.status===401||res.status===403){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.innerHTML='intervals.icu rejected the key. <u id="g-c">Change key</u>';$('g-c').onclick=()=>gsetup(()=>{fill();gsend()});return}
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -400,20 +434,49 @@ async function laps(a){const el=$('laps');if(!el||!gkey)return;
     const iv=(j.icu_intervals||j||[]).filter(i=>i&&i.distance);if(iv.length<2||$('laps')!==el)return;
     el.innerHTML=`<div class="lbl">Laps</div>`+(()=>{let w=0;return grp(iv.map(i=>`<div class="r2"><span>${i.type==='RECOVERY'?'Rest':'Rep '+(++w)} · ${i.distance>=1000?(i.distance/1000).toFixed(2)+' km':Math.round(i.distance)+' m'}</span><span>${hms(i.moving_time||i.elapsed_time||0)}${i.distance>=300?' · '+pace(i.distance/1000,i.moving_time||i.elapsed_time):''}${i.average_heartrate?' · ♥ '+Math.round(i.average_heartrate):''}</span></div>`))})()}catch(e){}}
 let ft='easy';
-function form(){ft='easy';
-  $('sh-t').textContent='Add a run';$('sh-p').innerHTML='Log a run that wasn\'t in the plan';
-  $('bd').innerHTML=`<div class="fm"><div class="lbl">Distance</div><div class="grp"><label class="dist"><input id="f-km" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0.0"><span>km</span></label></div>
-  <div class="lbl">Type</div><div class="seg" id="f-t">${Object.entries(XT).map(([k,v])=>`<button data-t="${k}" class="${k===ft?'on':''}"><i style="background:var(${v[1]})"></i>${v[0]}</button>`).join('')}</div>
-  <div id="f-tw" hidden><div class="lbl">Finish time</div><div class="grp"><div class="tms"><label><input id="t-h" inputmode="numeric" placeholder="0" maxlength="1"><span>h</span></label><label><input id="t-mi" inputmode="numeric" placeholder="00" maxlength="2"><span>min</span></label><label><input id="t-se" inputmode="numeric" placeholder="00" maxlength="2"><span>sec</span></label></div></div></div>
-  <div class="lbl">Details (optional)</div><div class="grp"><textarea id="f-n" rows="4" placeholder="e.g. 4 x 8 min, 90 s jog, 3:50/km"></textarea></div>
-  <button class="dn go" id="f-save" disabled>Save run</button></div>`;
-  const km=$('f-km'),sv=$('f-save');
-  const TF=['t-h','t-mi','t-se'].map(i=>$(i));
-  TF.forEach((f,i)=>{f.oninput=()=>{f.value=f.value.replace(/\D/g,'').slice(0,f.maxLength);if(i>0&&+f.value>59)f.value='59';if(f.value.length>=f.maxLength&&TF[i+1])TF[i+1].focus()};f.onfocus=()=>f.select()});
-  km.oninput=()=>{sv.disabled=!(parseFloat(km.value)>0)};
-  $('f-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ft=b.dataset.t;for(const o of $('f-t').children)o.classList.toggle('on',o===b);$('f-tw').hidden=ft!=='race';tick()};
-  sv.onclick=()=>{const v=Math.round(parseFloat(km.value)*100)/100;if(!(v>0))return;(ex[sel]=ex[sel]||[]).push({id:Date.now().toString(36),km:v,t:ft,n:$('f-n').value.trim(),sec:ft==='race'?(+$('t-h').value||0)*3600+(+$('t-mi').value||0)*60+(+$('t-se').value||0):0});saveEx();thud();{let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}if(autoTick(sel,acts[sel],seen)){save();try{localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}}}fitness();renderPop();render();list();close()};
-}
+const PT=['track','thr','hills','easy','long','race'];
+const PDEF={track:()=>[{n:6,w:{m:800},r:{sec:90,k:'rest'}}],thr:()=>[{n:4,w:{sec:420},r:{sec:90,k:'rec'}}],hills:()=>[{n:10,w:{sec:60},r:{sec:90,k:'rec'}}],
+  easy:()=>[{n:1,w:{km:8}}],long:()=>[{n:1,w:{km:16}}],race:()=>[{n:1,w:{m:5000}}]};
+const WO=[['Distance',[100,150,200,300,400,500,600,800,1000,1200,1500,1600,2000,3000,5000,10000].map(v=>['m:'+v,wlab({m:v})])],
+  ['Time',[10,15,20,30,45,60,90,120,180,240,300,360,420,480,600,720,900,1200].map(v=>['s:'+v,wlab({sec:v})])],
+  ['Run',Array.from({length:35},(_,i)=>i+1).map(v=>['k:'+v,v+' km'])]];
+const RO=[0,30,45,60,75,90,120,150,180,240,300];
+const wv=w=>w.km?'k:'+w.km:w.m?'m:'+w.m:'s:'+w.sec;
+let PL=null,PLold=null;
+function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=null}
+  $('sh-d').textContent='';$('sh-t').textContent=PLold?'Edit session':'Plan a session';$('sh-p').innerHTML='Build it here, then send it to Garmin';
+  const opt=(v,l,on)=>`<option value="${v}"${on?' selected':''}>${l}</option>`;
+  const blk=(b,i)=>`<div class="blk" data-i="${i}"><div class="row"><select data-f="n">${Array.from({length:30},(_,k)=>opt(k+1,k+1+' ×',k+1===b.n)).join('')}</select>
+    <select data-f="w">${WO.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,l])=>opt(v,l,v===wv(b.w))).join('')}</optgroup>`).join('')}</select>${PL.u.length>1?`<button class="x" data-f="x" aria-label="Remove set">✕</button>`:''}</div>
+    <div class="row"><span class="rl">Recovery</span><select data-f="r">${RO.map(v=>opt(v,v?rlab(v):'None',v===(b.r?b.r.sec:0))).join('')}</select>
+    ${b.r?`<div class="seg sm">${[['rest','Rest'],['rec','Jog']].map(([k,l])=>`<button data-f="k" data-k="${k}" class="${b.r.k===k?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div>`;
+  const x=mkMine(PL.d,PL);
+  $('bd').innerHTML=`<div class="fm"><div class="lbl">Date</div><div class="grp"><input type="date" id="p-d" value="${PL.d}" class="pin"></div>
+  <div class="lbl">Type</div><div class="seg" id="p-t">${PT.map(k=>`<button data-t="${k}" class="${k===PL.t?'on':''}"><i style="background:var(${TY[k][1]})"></i>${TY[k][0]}</button>`).join('')}</div>
+  <div class="lbl">Session</div><div class="grp" id="p-b">${PL.u.map(blk).join('')}<button class="addset" id="p-a">+ Add a set</button></div>
+  <p class="note">On Garmin: <b>${esc(gname(x))}</b> · about ${x.k} km. The last recovery is left off so the workout ends on your last rep.</p>
+  <div class="lbl">Name (optional)</div><div class="grp"><input id="p-n" class="pin" placeholder="${TY[PL.t][0]}" value="${esc(PL.ti)}"></div>
+  <div class="lbl">Notes (optional, stay in the app)</div><div class="grp"><textarea id="p-x" rows="3" placeholder="e.g. On the track with the club">${esc(PL.n)}</textarea></div>
+  <button class="dn go" id="p-g">Save and add to Garmin</button><button class="dn" id="p-s">Save only</button></div>`;
+  const keep=()=>{PL.ti=$('p-n').value.trim();PL.n=$('p-x').value.trim();PL.d=$('p-d').value||PL.d};
+  const redo=()=>{keep();const y=$('bd').scrollTop;form();$('bd').scrollTop=y;tick()};
+  $('p-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===PL.t)return;PL.t=b.dataset.t;PL.u=PDEF[PL.t]();redo()};
+  $('p-a').onclick=()=>{const L=PL.u[PL.u.length-1];PL.u.push(JSON.parse(JSON.stringify(L.w.km?{n:6,w:{sec:20},r:{sec:60,k:'rec'}}:L)));redo()};
+  $('p-b').onchange=e=>{const el=e.target,b=PL.u[+el.closest('.blk').dataset.i],f=el.dataset.f;
+    if(f==='n')b.n=+el.value;
+    if(f==='w'){const[t,v]=el.value.split(':');b.w=t==='k'?{km:+v}:t==='m'?{m:+v}:{sec:+v}}
+    if(f==='r'){const v=+el.value;b.r=v?{sec:v,k:b.r?b.r.k:(PL.t==='track'||PL.t==='race'?'rest':'rec')}:undefined;if(!v)delete b.r}
+    redo()};
+  $('p-b').onclick=e=>{const el=e.target.closest('[data-f]');if(!el)return;const i=+el.closest('.blk').dataset.i;
+    if(el.dataset.f==='x'){PL.u.splice(i,1);redo()}if(el.dataset.f==='k'){PL.u[i].r.k=el.dataset.k;redo()}};
+  const store=g=>{keep();const o={t:PL.t,ti:PL.ti,n:PL.n,u:PL.u};
+    if(PLold&&PLold!==PL.d){delete MINE[PLold];if(byD[PLold])by[PLold]=byD[PLold];else delete by[PLold]}
+    MINE[PL.d]=o;saveMine();by[PL.d]=mkMine(PL.d,o);const d=PL.d;PL=null;PLold=null;thud();
+    sel=d;const t=pd(d);ym=[t.getFullYear(),t.getMonth()];render();list();
+    if(g){mode='run';fill();gsend()}else close()};
+  $('p-g').onclick=()=>store(1);$('p-s').onclick=()=>store(0)}
+function editMine(){const o=MINE[sel];PL={d:sel,t:o.t,ti:o.ti||'',n:o.n||'',u:JSON.parse(JSON.stringify(o.u))};PLold=sel;mode='add';fill()}
+function delMine(){delete MINE[sel];saveMine();if(byD[sel])by[sel]=byD[sel];else delete by[sel];tick();render();list();close()}
 function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
@@ -450,7 +513,8 @@ function fill(){
     $('bd').innerHTML=(mr?`<div class="lbl">What you ran</div>`+grp([row('Distance',mr.km.toFixed(2)+' km'),row('Time',hms(mr.sec)),row('Average pace',pace(mr.km,mr.sec)),row('Average HR',mr.hr?mr.hr+' bpm':''),row('Max HR',mr.mhr?mr.mhr+' bpm':'')].filter(Boolean))+'<div id="laps"></div>':'')+(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
       +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${NOSCALE[k]?PE[k][1]:sp(PE[k][1])}</span></div>`)):'')
       +(x.n?`<p class="note">${x.n}</p>`:'')
-      +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'');
+      +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'')+(x.mine?'<button class="dn" id="m-e">Edit session</button><button class="dn del" id="m-d">Delete session</button>':'');
+    if(x.mine){$('m-e').onclick=editMine;$('m-d').onclick=delMine}
   }
   $('bd').scrollTop=0;
   if($('dn'))label();
@@ -472,7 +536,7 @@ function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mod
 function close(){go('closed')}
 $('close').onclick=close;
 $('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
-$('addb').onclick=()=>{pop.classList.add('off');open('add');setTimeout(()=>{const k=$('f-km');if(k)k.focus()},350)};scrim.onclick=close;
+$('addb').onclick=()=>{pop.classList.add('off');PL=null;open('add')};scrim.onclick=close;
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(skipClick){skipClick=false;return}open(b.dataset.m)});
 // drag: from the header any time, or from the content when it is scrolled to the top
 {let y0=null,base=0,t0=0,ly=0,lt=0,v=0;
@@ -542,7 +606,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='35';
+const V='36';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
