@@ -96,6 +96,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .dn.gar{background:var(--cell);color:var(--thr)}
 .dn.gar:disabled{opacity:.6}
 .dn.gar+.dn{margin-top:10px}
+.gnote:empty{display:none}
 .gnote{font-size:13px;color:var(--mute);margin:8px 16px 0;text-align:center;min-height:0}
 .gnote.err{color:var(--red)}
 .fm input.key{padding:14px 16px;font-size:16px;font-family:ui-monospace,Menlo,monospace}
@@ -141,7 +142,6 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .dn.press{transform:scale(.97)}
 .dn.on{background:var(--easy);color:#fff}
 .dn.on .fl{background:var(--rest)}
-.dn.pop{animation:pp .45s var(--ease)}
 @keyframes pp{40%{transform:scale(1.03)}}
 .sent{position:fixed;left:0;top:0;bottom:0;width:1px;opacity:0;pointer-events:none}
 .dn .hint{position:absolute;left:50%;top:6px;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:currentColor;opacity:.25}
@@ -428,7 +428,7 @@ function label(){const on=!!done[key()],b=$('dn');if(!b)return;b.classList.toggl
   $('dtx').innerHTML=on?'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Completed':'Complete'}
 function setDone(k){done[k]=!done[k];save();label();list()}
 function toggleDone(){setDone(key())}
-$('bd').addEventListener('click',e=>{const b=e.target.closest('#dn');if(!b)return;toggleDone();if(done[key()])thud();else tick();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});
+$('bd').addEventListener('click',e=>{const b=e.target.closest('#dn');if(!b)return;toggleDone();if(done[key()])thud();else tick();b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')});
 // hold a session in the day list to complete it (a short tap still opens it)
 let skipClick=false;
 {let raf=0,t0=0,lastT=0,act=false,b=null,f=null,x0=0,y0=0;const WAIT=150,DUR=650,STEP=90;
@@ -465,7 +465,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='17';
+const V='18';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
