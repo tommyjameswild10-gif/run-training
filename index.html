@@ -204,7 +204,7 @@ const D=[
 ['2027-01-02','long','Long run',18,['<b>18 km easy</b>'],['easy','ls'],'Only run the last 3 km quicker if your shins are quiet.'],
 ['2027-01-03','easy','Easy',6,['Easy 6 km'],['easy'],'Back at uni tomorrow.']
 ].map(([d,t,ti,k,s,p,n,g,gn])=>({d,t,ti,k,s,p,n,g,gn}));
-const POP=[['Easy and long runs','5:00–5:30/km'],['Threshold','3:48–3:53/km'],['1600m reps','3:33–3:36/km'],['1k reps','3:28–3:32/km'],['800m reps','3:22–3:26/km'],['400m reps','3:08–3:15/km'],['5k race','3:24/km']];
+const POP=[['Easy and long runs','5:00–5:30/km'],['Threshold','3:48–3:53/km'],['1600m reps','3:33–3:36/km'],['1k reps','3:28–3:32/km'],['800m reps','3:22–3:26/km'],['400m reps','3:08–3:15/km'],['200m reps','2:45–2:55/km']];
 const by=Object.fromEntries(D.map(x=>[x.d,x]));
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
@@ -507,8 +507,7 @@ let skipClick=false;
 }
 // paces dropdown
 window.renderPop=()=>{const m=Math.floor(FIT.t5/60),s2=Math.round(FIT.t5%60);
-  $('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${sp(p[1])}</span></div>`).join('')
-   +`<div class="r f">Current 5k fitness ≈ ${m}:${String(s2).padStart(2,'0')}${FIT.src?` · ${FIT.src}`:''}. Auto-updates from Garmin.</div>`};
+  $('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${sp(p[1])}</span></div>`).join('')};
 fitness();renderPop();
 const pop=$('pop'),pb=$('pbtn');
 pb.onclick=e=>{e.stopPropagation();const o=pop.classList.toggle('off');pb.setAttribute('aria-expanded',!o)};
@@ -522,7 +521,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='28';
+const V='29';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
