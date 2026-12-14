@@ -38,12 +38,11 @@ h1{font:700 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI
 h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter-spacing:-.01em}
 .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:13px;font-weight:600;text-align:center;padding-bottom:6px;border-bottom:.5px solid var(--sep)}
 .dow .we{color:var(--wkend)}
-.vp{overflow:hidden;touch-action:none;flex:none;transition:height .5s var(--ease);contain:layout paint}
+.vp{overflow:hidden;touch-action:none;flex:none;transition:height var(--sd,.44s) var(--ease);contain:layout paint}
 .trk{will-change:transform;backface-visibility:hidden}
-.trk.go{transition:transform .5s var(--ease)}
-.trk.go .mon{transition:opacity .5s var(--ease)}
+.trk.go{transition:transform var(--sd,.44s) var(--ease)}
 #mt{display:block}
-#mt.sw{animation:mt .45s var(--ease)}
+#mt.sw{animation:mt .26s var(--ease)}
 @keyframes mt{from{opacity:0;transform:translate3d(0,var(--mty,8px),0)}}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
 .c{height:54px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:3px;user-select:none;-webkit-user-select:none}
@@ -228,11 +227,11 @@ function month([y,m]){
     h+=`<button class="c${c>4?' we':''}${k===tdy?' today':''}${k===sel?' sel':''}${k<tdy?' past':''}" data-d="${k}" aria-label="${fmt(k)}${x?', '+x.ti:''}"><span class="n">${d}</span>${mk}</button>`}
   h+='</div>'}return h}
 const trk=$('trk'),vp=$('vp'),P=trk.children;
-function render(sw){
+function title([y,m],d){const mt=$('mt'),h=`${new Date(y,m,1).toLocaleDateString('en-GB',{month:'long'})}<small>${y}</small>`;
+  if(mt.innerHTML===h)return;mt.innerHTML=h;if(d){document.documentElement.style.setProperty('--mty',d>0?'6px':'-6px');mt.classList.remove('sw');void mt.offsetWidth;mt.classList.add('sw')}}
+function render(){
   [-1,0,1].forEach((o,i)=>P[i].innerHTML=month(add(ym,o)));
-  const dt=new Date(ym[0],ym[1],1),mt=$('mt');
-  mt.innerHTML=`${dt.toLocaleDateString('en-GB',{month:'long'})}<small>${ym[0]}</small>`;
-  if(sw){mt.classList.remove('sw');void mt.offsetWidth;mt.classList.add('sw')}
+  title(ym,0);
   if(window.resetTrk)resetTrk();else trk.style.transform=`translate3d(0,${-P[0].offsetHeight}px,0)`;
   vp.style.height=P[1].offsetHeight+'px';
 }
@@ -259,24 +258,26 @@ function pick(k){
 // month swipe: up for the next month, down for the previous one; the months follow the finger, then settle
 {let y0=null,x0=0,t0=0,dy=0,lock=null,busy=false,lt=0,ly=0,v=0;
  const H=i=>P[i].offsetHeight;
- const set=(py,anim)=>{trk.classList.toggle('go',!!anim);trk.style.transform=`translate3d(0,${-H(0)+py}px,0)`;
-   const f=Math.min(1,Math.abs(py)/Math.max(1,H(1)));P[1].style.opacity=1-f*.6;P[py<0?2:0].style.opacity=.4+f*.6};
- window.resetTrk=()=>{set(0,false);for(const p of P)p.style.opacity=''};
- const finish=dir=>{busy=true;void trk.offsetHeight;const py=dir>0?-H(1):dir<0?H(0):0;
-   if(dir)vp.style.height=H(1+dir)+'px';else vp.style.height=H(1)+'px';
-   set(py,true);if(dir){P[1].style.opacity=.4;P[1+dir].style.opacity=1}else{P[0].style.opacity=P[2].style.opacity='';P[1].style.opacity=1}
+ const set=(py,anim)=>{trk.classList.toggle('go',!!anim);trk.style.transform=`translate3d(0,${-H(0)+py}px,0)`};
+ window.resetTrk=()=>set(0,false);
+ let shown=0;const peek=d=>{if(d!==shown){shown=d;title(add(ym,d),d)}};
+ const finish=(dir,from=0,vel=0)=>{busy=true;void trk.offsetHeight;const py=dir>0?-H(1):dir<0?H(0):0;
+   const rem=Math.abs(py-from),sp=Math.abs(vel);const ms=Math.round(sp>.3?Math.max(220,Math.min(440,1.7*rem/sp)):440);
+   vp.style.setProperty('--sd',ms+'ms');
+   peek(dir);vp.style.height=H(1+dir)+'px';set(py,true);
    let f=false;const done_=e=>{if(e&&(e.target!==trk||e.propertyName!=='transform'))return;if(f)return;f=true;trk.removeEventListener('transitionend',done_);
-     if(dir){ym=add(ym,dir);document.documentElement.style.setProperty('--mty',dir>0?'8px':'-8px');render(true)}else resetTrk();busy=false};
-   trk.addEventListener('transitionend',done_);setTimeout(()=>done_(),650)};
+     if(dir){ym=add(ym,dir);shown=0;render()}else resetTrk();busy=false};
+   trk.addEventListener('transitionend',done_);setTimeout(()=>done_(),ms+150)};
  window.monthGo=finish;
  vp.addEventListener('pointerdown',e=>{if(busy||e.button>0)return;y0=e.clientY;x0=e.clientX;t0=lt=performance.now();ly=y0;v=0;dy=0;lock=null});
  vp.addEventListener('pointermove',e=>{if(y0===null)return;const ddy=e.clientY-y0,ddx=e.clientX-x0;
    if(lock===null&&(Math.abs(ddx)>8||Math.abs(ddy)>8)){lock=Math.abs(ddy)>=Math.abs(ddx)?'y':'x';if(lock==='y'){try{vp.setPointerCapture(e.pointerId)}catch(_){}}}
    if(lock==='y'){const now=performance.now();if(now>lt){v=.8*((e.clientY-ly)/(now-lt))+.2*v}lt=now;ly=e.clientY;
-     dy=ddy;const lim=dy<0?H(1):H(0);if(Math.abs(dy)>lim)dy=Math.sign(dy)*(lim+(Math.abs(dy)-lim)*.3);set(dy,false)}});
+     dy=ddy;const lim=dy<0?H(1):H(0);if(Math.abs(dy)>lim)dy=Math.sign(dy)*(lim+(Math.abs(dy)-lim)*.3);set(dy,false);
+     peek(dy<-H(1)*.5?1:dy>H(0)*.5?-1:0)}});
  const up=()=>{if(y0===null)return;y0=null;if(lock!=='y'){lock=null;return}
    if(performance.now()-lt>80)v=0;
-   const dir=(dy<-H(1)*.22||v<-.35)?1:(dy>H(0)*.22||v>.35)?-1:0;finish(dy===0?0:dir);lock='done'};
+   const dir=(dy<-H(1)*.22||v<-.35)?1:(dy>H(0)*.22||v>.35)?-1:0;finish(dy===0?0:dir,dy,v);lock='done'};
  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
  vp.addEventListener('click',e=>{if(lock==='done'){lock=null;e.stopPropagation();return}const c=e.target.closest('.c[data-d]');if(c)pick(c.dataset.d)},true);
  document.addEventListener('keydown',e=>{if(state!=='closed'||busy)return;if(e.key==='ArrowDown'||e.key==='ArrowRight')finish(1);if(e.key==='ArrowUp'||e.key==='ArrowLeft')finish(-1)});
@@ -418,7 +419,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='12';
+const V='13';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
