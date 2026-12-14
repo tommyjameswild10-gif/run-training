@@ -93,6 +93,12 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .dn.go{background:var(--easy);color:#fff}
 .dn.go:disabled{opacity:.4}
 .dn.bump{animation:pp .45s var(--ease)}
+.dn.gar{background:var(--cell);color:var(--thr)}
+.dn.gar:disabled{opacity:.6}
+.dn.gar+.dn{margin-top:10px}
+.gnote{font-size:13px;color:var(--mute);margin:8px 16px 0;text-align:center;min-height:0}
+.gnote.err{color:var(--red)}
+.fm input.key{padding:14px 16px;font-size:16px;font-family:ui-monospace,Menlo,monospace}
 .dn.del{background:var(--cell);color:var(--red)}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
@@ -288,6 +294,35 @@ const sh=$('sheet');
 const grp=a=>`<div class="grp">${a.join('')}</div>`;
 const HB='<button class="dn" id="dn"><span class="fl" id="fl"></span><span class="tx" id="dtx"></span></button>';
 const key=()=>mode==='gym'?sel+'-gym':sel;
+// Add to Garmin: sends the session to intervals.icu, which syncs it to Garmin Connect
+const GP={'1600m':['1.6km','3:25-3:29'],'800m':['800mtr','3:22-3:26'],'200m':['200mtr','2:45-2:55'],'1k':['1km','3:28-3:32'],'400m':['400mtr','3:08-3:15']};
+const EZ='5:00-5:30/km Pace';
+function gwork(x){const L=[];
+  for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;
+    if(m=t.match(/^(\d+(?:\.\d+)?) km warm-up(?: (?:\+|with) (\d+) strides)?/i)){L.push('Warmup','- '+m[1]+'km '+EZ,'');if(m[2])L.push(m[2]+'x','- Stride 20s','- Recovery 60s','')}
+    else if(m=t.match(/^(\d+(?:\.\d+)?) km cool-down/i))L.push('Cooldown','- '+m[1]+'km '+EZ,'');
+    else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))L.push('- '+(m[1]||m[2])+'km '+EZ,'');
+    else if(m=t.match(/^5k race/i))L.push('- Race 5km 3:22-3:26/km Pace','');
+    else if(m=t.match(/^(\d+) x (\d+) s (?:uphill sprints|strides)/i))L.push(m[1]+'x','- Sprint '+m[2]+'s','- Recovery 60s','');
+    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill/i))L.push(m[1]+'x','- Hill '+m[2]+(m[3]==='min'?'m':'s'),'- Recovery 90s','');
+    else if(m=t.match(/^(\d+) x (\d+(?:m|k)) · (\d+) (s|min) (rest|jog)/i)){const g=GP[m[2]]||[m[2],''];
+      L.push(...(m[1]==='1'?[]:[m[1]+'x']),'- '+g[0]+(g[1]?' '+g[1]+'/km Pace':''),'- Recovery '+m[3]+(m[4]==='min'?'m':'s')+(m[5]==='jog'?' 5:15-5:45/km Pace':''),'')}
+    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))L.push(m[1]+'x','- '+m[2]+'m 3:48-3:53/km Pace','- Recovery '+m[3]+'s 5:15-5:45/km Pace','');
+  }
+  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+window.__gw=d=>gwork(by[d]);
+let gkey='';try{gkey=localStorage.getItem('runtraining-icu')||''}catch(e){}
+function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect Garmin';$('sh-p').innerHTML='Through intervals.icu (free)';
+  $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Paste your intervals.icu API key. You'll find it at intervals.icu → Settings → Developer Settings.</p><div class="lbl">API key</div><div class="grp"><input class="key" id="g-k" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" value="${gkey}"></div><button class="dn go" id="g-s">Save</button></div>`;
+  $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after()}}
+async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
+  b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
+  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:x.ti,external_id:'rt-'+sel,description:gwork(x)+(x.n?'\n\n'+x.n:'')}];
+  try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(res.status===401||res.status===403){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.innerHTML='intervals.icu rejected the key. <u id="g-c">Change key</u>';$('g-c').onclick=()=>gsetup(()=>{fill();gsend()});return}
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    thud();b.textContent='✓ Added to Garmin';n.textContent='Syncs to Garmin Connect shortly. Re-sending updates it rather than duplicating.';setTimeout(()=>{if($('g-b')===b){b.disabled=false}},1500);
+  }catch(e){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.textContent='Couldn\'t reach intervals.icu ('+(e.message||'network')+').'}}
 let ft='easy';
 function form(){ft='easy';
   $('sh-t').textContent='Add a run';$('sh-p').innerHTML='Log a run that wasn\'t in the plan';
@@ -327,10 +362,11 @@ function fill(){
     $('bd').innerHTML=(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
       +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${PE[k][1]}</span></div>`)):'')
       +(x.n?`<p class="note">${x.n}</p>`:'')
-      +(x.t!=='rest'?HB:'');
+      +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'');
   }
   $('bd').scrollTop=0;
   if($('dn'))label();
+  if($('g-b'))$('g-b').onclick=gsend;
 }
 const scrim=$('scrim'),inr=$('in');
 let state='closed',cy=innerHeight;
@@ -419,7 +455,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='13';
+const V='14';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
