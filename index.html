@@ -23,7 +23,7 @@ body{background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMac
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
 .app{height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 4px)}
-.hdr{padding:10px 16px 0;flex:none}
+.hdr{position:relative;padding:10px 16px 0;flex:none}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-radius:999px}
 .pbtn{height:40px;padding:0 16px;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .pbtn svg{transition:transform .3s var(--ease)}
@@ -71,6 +71,8 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .ev .k{font-size:15px;color:var(--mute);white-space:nowrap}
 .ev .ok{color:var(--easy);font-weight:600}
 .empty{color:var(--mute);text-align:center;padding:36px 0;font-size:20px;font-weight:600}
+.wkm{position:absolute;right:16px;top:10px;height:40px;padding:0 16px;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;will-change:opacity}
 .scrim.anim{transition:opacity .5s var(--ease)}
@@ -124,7 +126,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 <body>
 <div class="app">
   <div class="hdr">
-    <button class="pbtn glass" id="pbtn" aria-expanded="false" aria-controls="pop">Paces <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="tb glass" id="tb">Today</button>
+    <button class="pbtn glass" id="pbtn" aria-expanded="false" aria-controls="pop">Paces <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="tb glass" id="tb">Today</button><div class="wkm glass" id="wkm"></div>
     <h1 id="mt"></h1>
     <div class="dow"><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div class="we">S</div><div class="we">S</div></div>
   </div>
@@ -177,7 +179,7 @@ const POP=[['Easy and long runs','5:00–5:30/km'],['Threshold','3:48–3:53/km'
 const by=Object.fromEntries(D.map(x=>[x.d,x]));
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-const tdy=iso(new Date());
+let tdy=iso(new Date());
 let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('runtraining-done',JSON.stringify(done))}catch(e){}};
 let sel=tdy;
@@ -211,8 +213,11 @@ function list(){
     h+=`<button class="ev${done[sel]?' done':''}" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓ ':''}${x.k?x.k+' km':''}</span></button>`;
     if(x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
   }
-  $('list').innerHTML=h;
+  $('list').innerHTML=h;week();
 }
+function week(){const t=new Date(tdy+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0;
+  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k];if(x&&x.k){p+=x.k;if(done[k])r+=x.k}}
+  $('wkm').innerHTML=`<small>Week</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
 function pick(k){
   for(const b of document.querySelectorAll('.c.sel'))b.classList.remove('sel');
   sel=k;for(const b of document.querySelectorAll(`.c[data-d="${k}"]`))b.classList.add('sel');list();
@@ -338,9 +343,12 @@ document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!pop.classLi
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();pop.classList.add('off')}});
 addEventListener('resize',()=>{vp.style.height=P[1].offsetHeight+'px'});
 render();list();
+// new day (e.g. midnight Monday): move Today on and reset the week's km
+window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)sel=n;tdy=n;render();list()}
+setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='4';
+const V='5';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
