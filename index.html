@@ -299,8 +299,7 @@ const GP={'1600m':['1.6km','3:25-3:29'],'800m':['800mtr','3:22-3:26'],'200m':['2
 const EZ='5:00-5:30/km Pace';
 function gwork(x){const L=[];
   for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;
-    if(m=t.match(/^(\d+(?:\.\d+)?) km warm-up(?: (?:\+|with) (\d+) strides)?/i)){L.push('Warmup','- '+m[1]+'km '+EZ,'');if(m[2])L.push(m[2]+'x','- Stride 20s','- Recovery 60s','')}
-    else if(m=t.match(/^(\d+(?:\.\d+)?) km cool-down/i))L.push('Cooldown','- '+m[1]+'km '+EZ,'');
+    if(/warm-up|cool-down/i.test(t))continue;
     else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))L.push('- '+(m[1]||m[2])+'km '+EZ,'');
     else if(m=t.match(/^5k race/i))L.push('- Race 5km 3:22-3:26/km Pace','');
     else if(m=t.match(/^(\d+) x (\d+) s (?:uphill sprints|strides)/i))L.push(m[1]+'x','- Sprint '+m[2]+'s','- Recovery 60s','');
@@ -310,14 +309,24 @@ function gwork(x){const L=[];
     else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))L.push(m[1]+'x','- '+m[2]+'m 3:48-3:53/km Pace','- Recovery '+m[3]+'s 5:15-5:45/km Pace','');
   }
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
-window.__gw=d=>gwork(by[d]);
+function gname(x){const N=[];
+  for(const raw of x.s){const t=raw.replace(/<\/?b>/g,'').trim();let m;if(/warm-up|cool-down/i.test(t))continue;
+    const sec=(n,u)=>u==='min'?n*60:+n;
+    if(m=t.match(/^(\d+) x (\d+)(m|k) · (\d+) (s|min)/i))N.push(`${m[1]}x${m[2]}${m[3]==='k'?'k':''} (${sec(m[4],m[5])})`);
+    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))N.push(`${m[1]}x${m[2]}min (${m[3]})`);
+    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill ·/i))N.push(`${m[1]}x${m[2]}${m[3]==='min'?'min':'s'} hills`);
+    else if(m=t.match(/^(\d+) x (\d+) s (uphill sprints|strides)/i))N.push(`${m[1]}x${m[2]}s ${/uphill/.test(m[3])?'hill sprints':'strides'}`);
+    else if(m=t.match(/^5k race/i))N.push('5k race');
+    else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))N.push(`${m[1]||m[2]}km easy`)}
+  return N.join(', ')||x.ti}
+window.__gw=d=>gname(by[d])+'\n'+gwork(by[d]);
 let gkey='';try{gkey=localStorage.getItem('runtraining-icu')||''}catch(e){}
 function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect Garmin';$('sh-p').innerHTML='Through intervals.icu (free)';
   $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Paste your intervals.icu API key. You'll find it at intervals.icu → Settings → Developer Settings.</p><div class="lbl">API key</div><div class="grp"><input class="key" id="g-k" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" value="${gkey}"></div><button class="dn go" id="g-s">Save</button></div>`;
   $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after()}}
 async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
   b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
-  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:x.ti,external_id:'rt-'+sel,description:gwork(x)+(x.n?'\n\n'+x.n:'')}];
+  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+sel,description:gwork(x)+(x.n?'\n\n'+x.n:'')}];
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(res.status===401||res.status===403){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.innerHTML='intervals.icu rejected the key. <u id="g-c">Change key</u>';$('g-c').onclick=()=>gsetup(()=>{fill();gsend()});return}
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -455,7 +464,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='14';
+const V='15';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
