@@ -348,10 +348,15 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
     const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw 0;
     const L=await res.json(),n={};
     for(const a of L){if(!a||!/run/i.test(a.type||''))continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
-      (n[d]=n[d]||[]).push({id:a.id,name:a.name,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
+      (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
     for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
     let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
-    for(const d in n){const x=by[d];if(x&&x.t!=='rest'&&!seen[d]){done[d]=true;seen[d]=1}}
+    const nm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+    for(const d in n){const x=by[d];if(!x||x.t==='rest'||seen[d])continue;
+      const reps=x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t))||x.t==='race';
+      const ok=reps?n[d].some(a=>a.pe||nm(a.name)===nm(gname(x))||(x.t==='race'&&a.km>=4.9&&a.km<=5.3))
+                   :n[d].reduce((t,a)=>t+a.km,0)>=x.k*.8;
+      if(ok){done[d]=true;seen[d]=1}}
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
     save();render();list()}catch(e){}finally{syncing=false}}
 async function laps(a){const el=$('laps');if(!el||!gkey)return;
@@ -491,7 +496,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='20';
+const V='21';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
