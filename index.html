@@ -214,6 +214,9 @@ let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}cat
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
 // paces follow fitness: best recent hard continuous effort -> 5k equivalent (Riegel) vs the baseline the plan was written for
+let RM={};try{RM=JSON.parse(localStorage.getItem('runtraining-races')||'{}')}catch(e){}
+const isRace=a=>RM[a.id]===1||(RM[a.id]!==0&&/parkrun|\brace\b|\bxc\b|cross.?country|bucs|half marathon|\b(5|10)k\b/i.test(a.name||''));
+const tsec=t=>{const p=String(t||'').trim().split(':').map(Number);if(!p.length||p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)};
 const BASE5=17*60+20;let FIT={r:1,t5:BASE5,src:''};
 // Fitness goes both ways. Anchor = your most recent race-effort run (or the plan's baseline);
 // between races, the trend in easy-run efficiency (speed per heartbeat above resting) moves it up or down.
@@ -226,7 +229,8 @@ function fitness(){
   let an=null;try{an=JSON.parse(localStorage.getItem('runtraining-fit')||'null')}catch(e){}
   if(!an)an={t5:BASE5,date:'2026-12-14',src:'',eff:0};
   // newest race effort becomes the anchor, faster or slower
-  for(const d of ds)for(const a of acts[d]){if(a.km<3||a.km>21.5||!a.hr||a.hr<172||!cont(a)||a.sec/a.km>240)continue;
+  const cands=[];for(const d of ds)for(const a of acts[d])cands.push([d,a]);for(const d in ex)for(const e of ex[d])if(e.t==='race'&&e.sec)cands.push([d,{id:'m'+e.id,km:+e.km,sec:e.sec,race:1}]);cands.sort((x,y)=>x[0]<y[0]?-1:1);
+  for(const [d,a] of cands){const rc=a.race||isRace(a);if(a.km<3||a.km>21.5||a.sec/a.km>240)continue;if(!rc&&(!a.hr||a.hr<172||!cont(a)))continue;
     if(d>=an.date&&(d>an.date||!an.src||an.id!==a.id))an={t5:a.sec*Math.pow(5/a.km,1.06),date:d,id:a.id,src:`${a.km.toFixed(1)} km on ${new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,eff:0}}
   if(!an.eff)an.eff=effOf(back(an.date,21),an.date);
   const now=effOf(back(tdy,21),tdy);
@@ -238,7 +242,7 @@ const sp=str=>FIT.r===1?str:String(str).replace(/\b([2-6]):([0-5]\d)\b/g,(_,m,s2
 const NOSCALE={sub17:1,b:1};
 const pace=(km,sec)=>{if(!km||!sec)return'';const p=Math.round(sec/km),m=Math.floor(p/60);return m+':'+String(p%60).padStart(2,'0')+'/km'};
 const hms=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')};
-const XT={easy:['Easy','--easy'],long:['Long run','--long'],track:['Track','--track'],thr:['Threshold','--thr'],wu:['Warm-up / cool-down','--rest']};
+const XT={easy:['Easy','--easy'],long:['Long run','--long'],track:['Track','--track'],thr:['Threshold','--thr'],race:['Race','--race'],wu:['Warm-up / cool-down','--rest']};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tgt=60;try{tgt=+(localStorage.getItem('runtraining-target2')||60)||60}catch(e){}
 const saveT=()=>{try{localStorage.setItem('runtraining-target2',String(tgt))}catch(e){}};
@@ -280,7 +284,7 @@ function list(){
   for(const e of xs)h+=`<button class="ev done" data-m="x:${e.id}"><span class="rf"></span><span class="b" style="background:var(${XT[e.t][1]})"></span><span class="w"><div class="t">${XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0]}</div><div class="s">${e.n?esc(e.n.split('\n')[0]):'Logged run'}</div></span><span class="k ok">✓ ${e.km} km</span></button>`;
   const ac=acts[sel]||[];
   if(ac.length&&!x&&!xs.length)h=h.replace('<div class="empty">No sessions</div>','');
-  for(const a of ac)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(--rest)"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
+  for(const a of ac)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(${isRace(a)?'--race':'--rest'})"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
   $('list').innerHTML=h;week();
 }
 function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0,pd=0;
@@ -391,12 +395,13 @@ function form(){ft='easy';
   $('sh-t').textContent='Add a run';$('sh-p').innerHTML='Log a run that wasn\'t in the plan';
   $('bd').innerHTML=`<div class="fm"><div class="lbl">Distance</div><div class="grp"><label class="dist"><input id="f-km" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0.0"><span>km</span></label></div>
   <div class="lbl">Type</div><div class="seg" id="f-t">${Object.entries(XT).map(([k,v])=>`<button data-t="${k}" class="${k===ft?'on':''}"><i style="background:var(${v[1]})"></i>${v[0]}</button>`).join('')}</div>
+  <div id="f-tw" hidden><div class="lbl">Finish time</div><div class="grp"><input class="key" id="f-time" inputmode="numeric" placeholder="e.g. 16:58" autocomplete="off"></div></div>
   <div class="lbl">Details (optional)</div><div class="grp"><textarea id="f-n" rows="4" placeholder="e.g. 4 x 8 min, 90 s jog, 3:50/km"></textarea></div>
   <button class="dn go" id="f-save" disabled>Save run</button></div>`;
   const km=$('f-km'),sv=$('f-save');
   km.oninput=()=>{sv.disabled=!(parseFloat(km.value)>0)};
-  $('f-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ft=b.dataset.t;for(const o of $('f-t').children)o.classList.toggle('on',o===b);tick()};
-  sv.onclick=()=>{const v=Math.round(parseFloat(km.value)*100)/100;if(!(v>0))return;(ex[sel]=ex[sel]||[]).push({id:Date.now().toString(36),km:v,t:ft,n:$('f-n').value.trim()});saveEx();thud();render();list();close()};
+  $('f-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ft=b.dataset.t;for(const o of $('f-t').children)o.classList.toggle('on',o===b);$('f-tw').hidden=ft!=='race';tick()};
+  sv.onclick=()=>{const v=Math.round(parseFloat(km.value)*100)/100;if(!(v>0))return;(ex[sel]=ex[sel]||[]).push({id:Date.now().toString(36),km:v,t:ft,n:$('f-n').value.trim(),sec:ft==='race'?tsec($('f-time').value):0});saveEx();thud();fitness();renderPop();render();list();close()};
 }
 function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
@@ -410,16 +415,17 @@ function fill(){
     $('t-m').onclick=()=>setp((pend||tgt)-5);$('t-p').onclick=()=>setp((pend||tgt)+5);v.onchange=()=>{if(pend)setp(pend)};
     ok.onclick=()=>{if(ok.disabled)return;tgt=pend;saveT();week();thud();sync();v.blur();ok.classList.remove('bump');void ok.offsetWidth;ok.classList.add('bump');setTimeout(close,350)}}
   else if(mode.startsWith('a:')){const a=(acts[sel]||[]).find(o=>'a:'+o.id===mode);if(!a)return;
-    $('sh-t').textContent=a.name||'Run';$('sh-p').innerHTML='<i style="background:var(--rest)"></i>From Garmin';
+    $('sh-t').textContent=a.name||'Run';$('sh-p').innerHTML=isRace(a)?'<i style="background:var(--race)"></i>Race · from Garmin':'<i style="background:var(--rest)"></i>From Garmin';
     const row=(l,v)=>v?`<div class="r2"><span>${l}</span><span>${v}</span></div>`:'';
     $('bd').innerHTML=`<div class="lbl">Summary</div>`+grp([row('Distance',a.km.toFixed(2)+' km'),row('Time',hms(a.sec)),row('Average pace',pace(a.km,a.sec)),row('Average HR',a.hr?a.hr+' bpm':''),row('Max HR',a.mhr?a.mhr+' bpm':''),row('Cadence',a.cad?a.cad+' spm':''),row('Elevation gain',a.el?a.el+' m':'')].filter(Boolean))
-      +`<div id="laps"></div><p class="note"><a href="https://intervals.icu/activities/${a.id}" target="_blank" rel="noopener" style="color:var(--thr)">Open in intervals.icu</a></p>`;
+      +`<div id="laps"></div><button class="dn ${isRace(a)?'go':''}" id="rc">${isRace(a)?'✓ Race':'Mark as race'}</button><p class="note"><a href="https://intervals.icu/activities/${a.id}" target="_blank" rel="noopener" style="color:var(--thr)">Open in intervals.icu</a></p>`;
+    $('rc').onclick=()=>{RM[a.id]=isRace(a)?0:1;try{localStorage.setItem('runtraining-races',JSON.stringify(RM))}catch(e){}tick();fitness();renderPop();list();fill()};
     laps(a)}
   else if(mode.startsWith('x:')){const e=(ex[sel]||[]).find(o=>'x:'+o.id===mode);if(!e)return;
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
-    $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km`;
+    $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km${e.sec?' · '+hms(e.sec)+' · '+pace(+e.km,e.sec):''}`;
     $('bd').innerHTML=(e.n?`<div class="lbl">Details</div>`+grp(esc(e.n).split('\n').filter(Boolean).map(l=>`<div>${l}</div>`)):'<p class="note" style="margin-top:6px">No details added.</p>')+`<button class="dn del" id="f-del">Delete run</button>`;
-    $('f-del').onclick=()=>{ex[sel]=(ex[sel]||[]).filter(o=>o!==e);if(!ex[sel].length)delete ex[sel];saveEx();tick();render();list();close()};
+    $('f-del').onclick=()=>{ex[sel]=(ex[sel]||[]).filter(o=>o!==e);if(!ex[sel].length)delete ex[sel];saveEx();tick();fitness();renderPop();render();list();close()};
   }
   else if(mode==='gym'){
     $('sh-t').textContent='Strength';
@@ -521,7 +527,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='29';
+const V='31';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
