@@ -342,10 +342,10 @@ async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()
   }catch(e){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.textContent='Couldn\'t reach intervals.icu ('+(e.message||'network')+').'}}
 // Garmin runs come back in through intervals.icu: fetched when the app opens
 const AUTH=()=>({'Authorization':'Basic '+btoa('API_KEY:'+gkey)});
-let syncing=false;
+let syncing=false,sst='';try{sst=localStorage.getItem('runtraining-sst')||''}catch(e){}
 async function sync(){if(!gkey||syncing)return;syncing=true;
   try{const o=new Date();o.setDate(o.getDate()-56);
-    const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw 0;
+    const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw new Error('HTTP '+res.status);
     const L=await res.json(),n={};
     for(const a of L){if(!a||!/run/i.test(a.type||''))continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
       (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
@@ -358,7 +358,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
                    :n[d].reduce((t,a)=>t+a.km,0)>=x.k*.8;
       if(ok){done[d]=true;seen[d]=1}}
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
-    save();render();list()}catch(e){}finally{syncing=false}}
+    save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
 async function laps(a){const el=$('laps');if(!el||!gkey)return;
   try{const res=await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`,{headers:AUTH()});if(!res.ok)return;const j=await res.json();
     const iv=(j.icu_intervals||j||[]).filter(i=>i&&i.distance);if(iv.length<2||$('laps')!==el)return;
@@ -379,7 +379,7 @@ function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
   else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
-    $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>`;
+    $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>${gkey?`<p class="note" id="sst">${esc(sst||'Garmin: not synced yet')}</p>`:''}`;
     $('bd').insertAdjacentHTML('beforeend','<button class="dn go" id="t-ok" disabled><span class="tx"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Set target</span></button>');
     let pend=tgt;const v=$('t-v'),ok=$('t-ok'),fit=()=>{v.style.width=(Math.max(1,v.value.length)*.62+.06)+'em'},
       sync=()=>{ok.disabled=!(pend>=5&&pend<=200)||pend===tgt},setp=n=>{pend=Math.max(5,Math.min(200,Math.round(n)));v.value=pend;fit();sync();tick()};
@@ -496,7 +496,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='21';
+const V='22';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
