@@ -184,24 +184,24 @@ const PE={easy:['Easy','5:00–5:30/km · HR under 150'],strides:['Strides','Fas
 // [date, type, title, km, steps, paces, note, strength(1|2), strength note]
 const D=[
 ['2026-12-13','long','Easy long run',23.5,['Done: 23.5 km'],[],''],
-['2026-12-14','track','Track sharpener',10,['<b>1 x 1600m</b> · 2 min rest','<b>3 x 800m</b> · 90 s rest','<b>4 x 200m</b> · 60 s rest'],['m16','m8','m2','easy'],'The 800s are your race test. If they feel controlled and you could do two more, go for sub-17 on Saturday.',1,'Go light today: about half your usual weights, nothing near failure.'],
+['2026-12-14','track','Track sharpener',5,['<b>1 x 1600m</b> · 2 min rest','<b>3 x 800m</b> · 90 s rest','<b>4 x 200m</b> · 60 s rest'],['m16','m8','m2','easy'],'The 800s are your race test. If they feel controlled and you could do two more, go for sub-17 on Saturday.',1,'Go light today: about half your usual weights, nothing near failure.'],
 ['2026-12-15','easy','Easy + strides',7,['Easy 7 km','6 x 20 s strides'],['easy','strides'],''],
 ['2026-12-16','easy','Easy',7,['Easy 7 km'],['easy'],''],
 ['2026-12-17','easy','Easy + strides',5,['Easy 5 km','4 x 20 s strides'],['easy','strides'],''],
 ['2026-12-18','rest','Rest',0,[],[],'Rest before the race.'],
-['2026-12-19','race','5k race',10,['<b>5k race</b>'],['sub17','b'],'Go for sub-17 if Monday’s 800s felt controlled. Never faster than 3:20 for the first km.'],
+['2026-12-19','race','5k race',5,['<b>5k race</b>'],['sub17','b'],'Go for sub-17 if Monday’s 800s felt controlled. Never faster than 3:20 for the first km.'],
 ['2026-12-20','easy','Very easy',5,['Easy 5 km'],['easy'],'Day after the race, before work.'],
-['2026-12-21','track','Track',10,['<b>5 x 1k</b> · 2 min rest'],['k1','easy'],'',1],
+['2026-12-21','track','Track',5,['<b>5 x 1k</b> · 2 min rest'],['k1','easy'],'',1],
 ['2026-12-22','easy','Easy + hill sprints',7,['Easy 7 km','6 x 10 s uphill sprints, walk back down'],['easy'],''],
 ['2026-12-23','easy','Easy',10,['Easy 10 km'],['easy'],''],
-['2026-12-24','thr','Threshold',12,['<b>4 x 7 min</b> · 90 s jog'],['thr','jog'],'',2,'If the gym shuts early, do this on Wednesday.'],
+['2026-12-24','thr','Threshold',8,['<b>4 x 7 min</b> · 90 s jog'],['thr','jog'],'',2,'If the gym shuts early, do this on Wednesday.'],
 ['2026-12-25','rest','Rest',0,[],[],'Christmas Day.'],
 ['2026-12-26','long','Long run',17,['<b>17 km easy</b>'],['easy'],'A Boxing Day parkrun, run easy, can be part of it.'],
 ['2026-12-27','easy','Easy',6,['Easy 6 km'],['easy'],'Before work.'],
-['2026-12-28','hills','Hill session',10,['<b>10 x 60 s uphill</b> · walk or jog slowly down'],['hill','easy'],'In place of track. Go down gently to protect your shins.',1],
+['2026-12-28','hills','Hill session',5,['<b>10 x 60 s uphill</b> · walk or jog slowly down'],['hill','easy'],'In place of track. Go down gently to protect your shins.',1],
 ['2026-12-29','easy','Easy + hill sprints',7,['Easy 7 km','6 x 10 s uphill sprints'],['easy'],''],
 ['2026-12-30','easy','Easy',9,['Easy 9 km'],['easy'],''],
-['2026-12-31','thr','Threshold',12,['<b>3 x 10 min</b> · 90 s jog'],['thr','jog'],'',2],
+['2026-12-31','thr','Threshold',8,['<b>3 x 10 min</b> · 90 s jog'],['thr','jog'],'',2],
 ['2027-01-01','rest','Rest',0,[],[],'Or an easy parkrun at 5:00/km or slower. If you do, make Wednesday 7 km.'],
 ['2027-01-02','long','Long run',18,['<b>18 km easy</b>'],['easy','ls'],'Only run the last 3 km quicker if your shins are quiet.'],
 ['2027-01-03','easy','Easy',6,['Easy 6 km'],['easy'],'Back at uni tomorrow.']
@@ -214,10 +214,15 @@ let tdy=iso(new Date());
 let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}catch(e){}
 let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}catch(e){}
 // tick a planned day off once a run is logged for it (Garmin or added by hand). Sessions with reps or a race: any run that day counts. Easy and long days: 60% of the planned km.
+const isReps=x=>x.t==='race'||x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t));
+// the Garmin run that IS the planned session (shown in its place once ticked)
+function mainRun(d){const x=by[d],ac=acts[d]||[];if(!x||!done[d]||!ac.length)return null;
+  const g=typeof gname==='function'?gname(x).toLowerCase().replace(/\s+/g,'').slice(0,12):'';
+  return ac.find(a=>a.pe)||(g&&ac.find(a=>String(a.name||'').toLowerCase().replace(/\s+/g,'').includes(g)))
+    ||ac.reduce((b,a)=>!b?a:isReps(x)?(a.km>=.8&&(b.km<.8||a.sec/a.km<b.sec/b.km)?a:b):(a.km>b.km?a:b),null)}
 function autoTick(d,ga,seen){const x=by[d];if(!x||x.t==='rest'||!x.k||seen[d]||done[d])return false;
   const runs=[...(ga||[]),...(ex[d]||[]).filter(e=>e.t!=='wu')];if(!runs.length)return false;
-  const reps=x.t==='race'||x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t));
-  const ok=reps||runs.reduce((t,a)=>t+(+a.km||0),0)>=x.k*.6;
+  const ok=isReps(x)||runs.reduce((t,a)=>t+(+a.km||0),0)>=x.k*.6;
   if(ok){done[d]=true;seen[d]=1}return ok}
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
@@ -285,14 +290,15 @@ function list(){
   let h=`<h2>${sel===tdy?'Today · ':''}${fmt(sel)}</h2>`;
   const xs=ex[sel]||[];
   if(!x&&!xs.length)h+='<div class="empty">No sessions</div>';
+  const mr=mainRun(sel);
   if(x){
-    h+=`<button class="ev${done[sel]?' done':''}" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓ ':''}${x.k?x.k+' km':''}</span></button>`;
+    h+=`<button class="ev${done[sel]?' done':''}" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${mr?[pace(mr.km,mr.sec),mr.hr?'♥ '+mr.hr:''].filter(Boolean).join(' · '):x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓'+(mr?' '+mr.km.toFixed(1)+' km':''):x.k?x.k+' km':''}</span></button>`;
     if(x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
   }
   for(const e of xs)h+=`<button class="ev done" data-m="x:${e.id}"><span class="rf"></span><span class="b" style="background:var(${XT[e.t][1]})"></span><span class="w"><div class="t">${XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0]}</div><div class="s">${e.n?esc(e.n.split('\n')[0]):'Logged run'}</div></span><span class="k ok">✓ ${e.km} km</span></button>`;
   const ac=acts[sel]||[];
   if(ac.length&&!x&&!xs.length)h=h.replace('<div class="empty">No sessions</div>','');
-  for(const a of ac)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(${isRace(a)?'--race':'--rest'})"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
+  for(const a of ac)if(a!==mr)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(${isRace(a)?'--race':'--rest'})"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
   $('list').innerHTML=h;week();
 }
 function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0,pd=0;
@@ -438,8 +444,10 @@ function fill(){
     $('bd').innerHTML=(x.gn?`<p class="note" style="margin-top:6px">${x.gn}</p>`:'')+`<div class="lbl">EXERCISES</div>`.replace('EXERCISES','Exercises')+grp(GYM[x.g].map(e=>`<div class="r2"><span>${e[0]}</span><span>${e[1]}</span></div>`))+`<p class="note">About 35 minutes. Leave 2 reps in the tank and never go to failure. If you're short on time, do the calf and shin work first. Stop anything that bothers your back.</p>`+HB;
   }else{
     $('sh-t').textContent=x.ti;
-    $('sh-p').innerHTML=`<i style="background:${col(x.t)}"></i>${TY[x.t][0]}${x.k?` · ${x.k} km`:''}`;
-    $('bd').innerHTML=(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
+    const mr=mainRun(sel);
+    $('sh-p').innerHTML=`<i style="background:${col(x.t)}"></i>${TY[x.t][0]}${mr?` · ✓ ${mr.km.toFixed(1)} km`:x.k?` · ${x.k} km`:''}`;
+    const row=(l,v)=>v?`<div class="r2"><span>${l}</span><span>${v}</span></div>`:'';
+    $('bd').innerHTML=(mr?`<div class="lbl">What you ran</div>`+grp([row('Distance',mr.km.toFixed(2)+' km'),row('Time',hms(mr.sec)),row('Average pace',pace(mr.km,mr.sec)),row('Average HR',mr.hr?mr.hr+' bpm':''),row('Max HR',mr.mhr?mr.mhr+' bpm':'')].filter(Boolean))+'<div id="laps"></div>':'')+(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
       +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${NOSCALE[k]?PE[k][1]:sp(PE[k][1])}</span></div>`)):'')
       +(x.n?`<p class="note">${x.n}</p>`:'')
       +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'');
@@ -447,6 +455,7 @@ function fill(){
   $('bd').scrollTop=0;
   if($('dn'))label();
   if($('g-b'))$('g-b').onclick=gsend;
+  if(mode==='run'){const mr=mainRun(sel);if(mr)laps(mr)}
 }
 const scrim=$('scrim'),inr=$('in');
 let state='closed',cy=innerHeight;
@@ -533,7 +542,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='34';
+const V='35';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
