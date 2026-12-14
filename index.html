@@ -68,7 +68,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;will-change:opacity}
 .scrim.anim{transition:opacity .5s var(--ease)}
-.sheet{position:fixed;z-index:31;left:0;right:0;top:0;height:100%;margin:0 auto;max-width:600px;background:var(--sheet);border-radius:16px 16px 0 0;transform:translate3d(0,100%,0);will-change:transform;box-shadow:0 -1px 0 var(--sep)}
+.sheet{position:fixed;z-index:31;left:0;right:0;top:0;height:100%;margin:0 auto;max-width:600px;background:var(--sheet);border-radius:16px 16px 0 0;transform:translate3d(0,calc(100% + 160px),0);will-change:transform}
 .sheet.anim{transition:transform .5s var(--ease)}
 .sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:300px;background:var(--sheet)}
 .ht{position:absolute;z-index:2;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate3d(-50%,-8px,0) scale(.9);opacity:0;pointer-events:none;overflow:hidden;border-radius:999px;background:var(--cell);box-shadow:0 6px 24px rgba(0,0,0,.3);padding:10px 18px;font-size:15px;font-weight:600;white-space:nowrap;transition:opacity .25s var(--ease),transform .35s var(--ease)}
@@ -255,7 +255,7 @@ function fill(){
 const scrim=$('scrim'),inr=$('in');
 let state='closed',cy=innerHeight;
 const MID=()=>Math.round(innerHeight*.15);
-const Y=st=>st==='full'?0:st==='mid'?MID():innerHeight;
+const Y=st=>st==='full'?0:st==='mid'?MID():innerHeight+160;
 function place(y,anim){cy=y;sh.classList.toggle('anim',anim);scrim.classList.toggle('anim',anim);
   sh.style.transform=`translate3d(0,${y}px,0)`;sh.style.borderRadius=y<=2?'0':'';
   scrim.style.opacity=Math.max(0,Math.min(1,1-(y-MID())/(innerHeight-MID())))}
@@ -263,7 +263,7 @@ function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel])return;mode=m;fill();place(innerHeight,false);void sh.offsetHeight;go('mid')}
+function open(m){if(!by[sel])return;mode=m;fill();place(innerHeight+160,false);void sh.offsetHeight;go('mid')}
 function close(){go('closed')}
 $('close').onclick=close;scrim.onclick=close;
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)open(b.dataset.m)});
@@ -290,7 +290,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b
  const bend=()=>{by0=null;if(drag){drag=false;end()}};
  bd.addEventListener('touchend',bend);bd.addEventListener('touchcancel',bend);
 }
-addEventListener('resize',()=>{if(state!=='closed'){if(state==='mid')inr.style.height=(innerHeight-MID())+'px';place(Y(state),false)}else place(innerHeight,false)});
+addEventListener('resize',()=>{if(state!=='closed'){if(state==='mid')inr.style.height=(innerHeight-MID())+'px';place(Y(state),false)}else place(innerHeight+160,false)});
 // hold to complete, with a haptic tick where the phone allows it
 const hp=$('hp');
 const tap=()=>{try{hp.click()}catch(e){}};
