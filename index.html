@@ -233,7 +233,7 @@ function month([y,m]){
   for(let r=0;r<w;r++){h+='<div class="wk">';for(let c=0;c<7;c++){const d=r*7+c-off+1;
     if(d<1||d>n){h+='<div class="c"></div>';continue}
     const k=iso(new Date(y,m,d)),x=by[k];
-    const xs=ex[k]||[],mk=(x||xs.length)?`<span class="m">${x?`<i style="background:${col(x.t)}"></i>`:''}${x&&x.g?'<i style="background:var(--gym)"></i>':''}${xs.slice(0,1).map(e=>`<i style="background:var(${XT[e.t][1]})"></i>`).join('')}</span>`:'';
+    const xs=ex[k]||[],ag=(acts[k]||[]).length&&!x&&!xs.length,mk=(x||xs.length||ag)?`<span class="m">${x?`<i style="background:${col(x.t)}"></i>`:''}${x&&x.g?'<i style="background:var(--gym)"></i>':''}${xs.slice(0,1).map(e=>`<i style="background:var(${XT[e.t][1]})"></i>`).join('')}${ag?'<i style="background:var(--rest)"></i>':''}</span>`:'';
     h+=`<button class="c${c>4?' we':''}${k===tdy?' today':''}${k===sel?' sel':''}${k<tdy?' past':''}" data-d="${k}" aria-label="${fmt(k)}${x?', '+x.ti:''}"><span class="n">${d}</span>${mk}</button>`}
   h+='</div>'}return h}
 const trk=$('trk'),vp=$('vp'),P=trk.children;
@@ -347,7 +347,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
   try{const o=new Date();o.setDate(o.getDate()-56);
     const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw new Error('HTTP '+res.status);
     const L=await res.json(),n={};
-    for(const a of L){if(!a||!/run/i.test(a.type||''))continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
+    for(const a of L){if(!a||!/run/i.test(a.type||'')||!a.distance)continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
       (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
     for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
     let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
@@ -358,7 +358,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
                    :n[d].reduce((t,a)=>t+a.km,0)>=x.k*.8;
       if(ok){done[d]=true;seen[d]=1}}
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
-    save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
+    save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length,stub=L.filter(a=>a&&a._note).length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks${stub?` · ${stub} hidden (Strava)`:''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
 async function laps(a){const el=$('laps');if(!el||!gkey)return;
   try{const res=await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`,{headers:AUTH()});if(!res.ok)return;const j=await res.json();
     const iv=(j.icu_intervals||j||[]).filter(i=>i&&i.distance);if(iv.length<2||$('laps')!==el)return;
@@ -496,7 +496,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='22';
+const V='23';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
