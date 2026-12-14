@@ -213,6 +213,14 @@ let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}
 let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}catch(e){}
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
+// paces follow fitness: best recent hard continuous effort -> 5k equivalent (Riegel) vs the baseline the plan was written for
+const BASE5=17*60+20;let FIT={r:1,t5:BASE5,src:''};
+function fitness(){const lim=new Date();lim.setDate(lim.getDate()-56);const L=iso(lim);let best=null;
+  for(const d in acts){if(d<L)continue;for(const a of acts[d]){if(!a.km||!a.sec||a.km<3||a.km>21.5||!a.hr||a.hr<172)continue;if(/\d\s*x\s*\d/i.test(a.name||'')||(a.et&&a.et>a.sec*1.06))continue;const ps=a.sec/a.km;if(ps>240)continue;
+    const t5=a.sec*Math.pow(5/a.km,1.06);if(!best||t5<best.t5)best={t5,src:`${a.km.toFixed(1)} km on ${new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`}}}
+  FIT=best?{r:Math.min(1.1,Math.max(.9,best.t5/BASE5)),t5:best.t5,src:best.src}:{r:1,t5:BASE5,src:''}}
+const sp=str=>FIT.r===1?str:String(str).replace(/\b([2-6]):([0-5]\d)\b/g,(_,m,s2)=>{const v=Math.round((+m*60+ +s2)*FIT.r);return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')});
+const NOSCALE={sub17:1,b:1};
 const pace=(km,sec)=>{if(!km||!sec)return'';const p=Math.round(sec/km),m=Math.floor(p/60);return m+':'+String(p%60).padStart(2,'0')+'/km'};
 const hms=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')};
 const XT={easy:['Easy','--easy'],long:['Long run','--long'],track:['Track','--track'],thr:['Threshold','--thr'],wu:['Warm-up / cool-down','--rest']};
@@ -348,7 +356,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
     const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw new Error('HTTP '+res.status);
     const L=await res.json(),n={};
     for(const a of L){if(!a||!/run/i.test(a.type||'')||!a.distance)continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
-      (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
+      (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,et:a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
     for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
     let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
     const nm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
@@ -358,7 +366,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
                    :n[d].reduce((t,a)=>t+a.km,0)>=x.k*.8;
       if(ok){done[d]=true;seen[d]=1}}
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
-    save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length,stub=L.filter(a=>a&&a._note).length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks${stub?` · ${stub} hidden (Strava)`:''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
+    fitness();if(window.renderPop)renderPop();save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length,stub=L.filter(a=>a&&a._note).length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks${stub?` · ${stub} hidden (Strava)`:''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
 async function laps(a){const el=$('laps');if(!el||!gkey)return;
   try{const res=await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`,{headers:AUTH()});if(!res.ok)return;const j=await res.json();
     const iv=(j.icu_intervals||j||[]).filter(i=>i&&i.distance);if(iv.length<2||$('laps')!==el)return;
@@ -406,7 +414,7 @@ function fill(){
     $('sh-t').textContent=x.ti;
     $('sh-p').innerHTML=`<i style="background:${col(x.t)}"></i>${TY[x.t][0]}${x.k?` · ${x.k} km`:''}`;
     $('bd').innerHTML=(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
-      +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${PE[k][1]}</span></div>`)):'')
+      +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${NOSCALE[k]?PE[k][1]:sp(PE[k][1])}</span></div>`)):'')
       +(x.n?`<p class="note">${x.n}</p>`:'')
       +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'');
   }
@@ -483,7 +491,10 @@ let skipClick=false;
  lst.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
 }
 // paces dropdown
-$('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${p[1]}</span></div>`).join('');
+window.renderPop=()=>{const m=Math.floor(FIT.t5/60),s2=Math.round(FIT.t5%60);
+  $('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${sp(p[1])}</span></div>`).join('')
+   +`<div class="r f">Current 5k fitness ≈ ${m}:${String(s2).padStart(2,'0')}${FIT.src?` · from your ${FIT.src}`:' · no race-effort run in the last 8 weeks yet'}. Auto-updates from Garmin.</div>`};
+fitness();renderPop();
 const pop=$('pop'),pb=$('pbtn');
 pb.onclick=e=>{e.stopPropagation();const o=pop.classList.toggle('off');pb.setAttribute('aria-expanded',!o)};
 document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!pop.classList.contains('off')){pop.classList.add('off');pb.setAttribute('aria-expanded',false)}});
@@ -496,7 +507,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='25';
+const V='27';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
