@@ -302,12 +302,12 @@ function gwork(x){const L=[];
     if(/warm-up|cool-down/i.test(t))continue;
     else if(m=t.match(/^Easy (\d+(?:\.\d+)?) km|^(\d+(?:\.\d+)?) km easy/i))L.push('- '+(m[1]||m[2])+'km','');
     else if(m=t.match(/^5k race/i))L.push('- Race 5km','');
-    else if(m=t.match(/^(\d+) x (\d+) s uphill sprints/i))L.push(m[1]+'x','- Sprint '+m[2]+'s','- Rest 60s','');
-    else if(m=t.match(/^(\d+) x (\d+) s strides/i))L.push(m[1]+'x','- Stride '+m[2]+'s','- Recover 60s','');
-    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill/i))L.push(m[1]+'x','- Hill '+m[2]+(m[3]==='min'?'m':'s'),'- Recover 90s','');
+    else if(m=t.match(/^(\d+) x (\d+) s uphill sprints/i))L.push(m[1]+'x','- Sprint '+m[2]+'s','- Rest 60s intensity=rest','');
+    else if(m=t.match(/^(\d+) x (\d+) s strides/i))L.push(m[1]+'x','- Stride '+m[2]+'s','- Recover 60s intensity=recover','');
+    else if(m=t.match(/^(\d+) x (\d+) (min|s) uphill/i))L.push(m[1]+'x','- Hill '+m[2]+(m[3]==='min'?'m':'s'),'- Recover 90s intensity=recover','');
     else if(m=t.match(/^(\d+) x (\d+(?:m|k)) · (\d+) (s|min) (rest|jog)/i)){const g=GP[m[2]]||[m[2]];
-      L.push(...(m[1]==='1'?[]:[m[1]+'x']),'- '+g[0],'- '+(m[5]==='jog'?'Recover ':'Rest ')+m[3]+(m[4]==='min'?'m':'s'),'')}
-    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))L.push(m[1]+'x','- '+m[2]+'m','- Recover '+m[3]+'s','');
+      L.push(...(m[1]==='1'?[]:[m[1]+'x']),'- '+g[0],'- '+(m[5]==='jog'?'Recover ':'Rest ')+m[3]+(m[4]==='min'?'m':'s')+(m[5]==='jog'?' intensity=recover':' intensity=rest'),'')}
+    else if(m=t.match(/^(\d+) x (\d+) min · (\d+) s jog/i))L.push(m[1]+'x','- '+m[2]+'m','- Recover '+m[3]+'s intensity=recover','');
   }
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 function gname(x){const N=[];
@@ -465,7 +465,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='16';
+const V='17';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
