@@ -65,6 +65,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .ev.press{transform:scale(.98)}
 .ev.bump{animation:pp .45s var(--ease)}
 .ev.done{background:color-mix(in srgb,var(--easy) 16%,transparent);border-bottom-color:transparent;margin-bottom:6px}
+.ev.gm .k{color:var(--mute)}
 .ev.done .t{color:var(--easy)}
 .ev .b{width:4px;height:40px;border-radius:2px;flex:none}
 .ev .t{font-size:17px;font-weight:600}
@@ -211,6 +212,9 @@ let tdy=iso(new Date());
 let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}catch(e){}
 let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}catch(e){}
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
+let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
+const pace=(km,sec)=>{if(!km||!sec)return'';const p=Math.round(sec/km),m=Math.floor(p/60);return m+':'+String(p%60).padStart(2,'0')+'/km'};
+const hms=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')};
 const XT={easy:['Easy','--easy'],long:['Long run','--long'],track:['Track','--track'],thr:['Threshold','--thr'],wu:['Warm-up / cool-down','--rest']};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tgt=60;try{tgt=+(localStorage.getItem('runtraining-target2')||60)||60}catch(e){}
@@ -251,10 +255,13 @@ function list(){
     if(x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
   }
   for(const e of xs)h+=`<button class="ev done" data-m="x:${e.id}"><span class="rf"></span><span class="b" style="background:var(${XT[e.t][1]})"></span><span class="w"><div class="t">${XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0]}</div><div class="s">${e.n?esc(e.n.split('\n')[0]):'Logged run'}</div></span><span class="k ok">✓ ${e.km} km</span></button>`;
+  const ac=acts[sel]||[];
+  if(ac.length&&!x&&!xs.length)h=h.replace('<div class="empty">No sessions</div>','');
+  for(const a of ac)h+=`<button class="ev gm" data-m="a:${a.id}"><span class="rf"></span><span class="b" style="background:var(--rest)"></span><span class="w"><div class="t">${esc(a.name||'Run')}</div><div class="s">${[pace(a.km,a.sec),a.hr?'♥ '+a.hr:''].filter(Boolean).join(' · ')}</div></span><span class="k">${a.km.toFixed(1)} km</span></button>`;
   $('list').innerHTML=h;week();
 }
 function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0;
-  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k];if(x&&x.k){p+=x.k;if(done[k])r+=x.k}for(const e of ex[k]||[])r+=+e.km||0}
+  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k],ac=acts[k]||[];if(x&&x.k)p+=x.k;if(ac.length)for(const a of ac)r+=a.km;else if(x&&x.k&&done[k])r+=x.k;for(const e of ex[k]||[])r+=+e.km||0}
   if(!p)p=tgt;const tm=new Date(tdy+'T12:00:00');tm.setDate(tm.getDate()-((tm.getDay()+6)%7));const cur=iso(m)===iso(tm);
   $('wkm').innerHTML=`<small>${cur?'Week':m.getDate()+' '+m.toLocaleDateString('en-GB',{month:'short'})}</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
 function pick(k){
@@ -324,7 +331,7 @@ window.__gw=d=>gname(by[d])+'\n'+gwork(by[d]);
 let gkey='';try{gkey=localStorage.getItem('runtraining-icu')||''}catch(e){}
 function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect Garmin';$('sh-p').innerHTML='Through intervals.icu (free)';
   $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Paste your intervals.icu API key. You'll find it at intervals.icu → Settings → Developer Settings.</p><div class="lbl">API key</div><div class="grp"><input class="key" id="g-k" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" value="${gkey}"></div><button class="dn go" id="g-s">Save</button></div>`;
-  $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after()}}
+  $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after();sync()}}
 async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
   b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
   const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+sel,description:gwork(x)+(x.n?'\n\n'+x.n:'')}];
@@ -333,6 +340,24 @@ async function gsend(){const x=by[sel],b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()
     if(!res.ok)throw new Error('HTTP '+res.status);
     thud();b.textContent='✓ Added to Garmin';n.textContent='Syncs to Garmin Connect shortly. Re-sending updates it rather than duplicating.';setTimeout(()=>{if($('g-b')===b){b.disabled=false}},1500);
   }catch(e){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.textContent='Couldn\'t reach intervals.icu ('+(e.message||'network')+').'}}
+// Garmin runs come back in through intervals.icu: fetched when the app opens
+const AUTH=()=>({'Authorization':'Basic '+btoa('API_KEY:'+gkey)});
+let syncing=false;
+async function sync(){if(!gkey||syncing)return;syncing=true;
+  try{const o=new Date();o.setDate(o.getDate()-56);
+    const res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${iso(o)}&newest=${tdy}`,{headers:AUTH()});if(!res.ok)throw 0;
+    const L=await res.json(),n={};
+    for(const a of L){if(!a||!/run/i.test(a.type||''))continue;const d=String(a.start_date_local||'').slice(0,10);if(!d)continue;
+      (n[d]=n[d]||[]).push({id:a.id,name:a.name,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
+    for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
+    let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
+    for(const d in n){const x=by[d];if(x&&x.t!=='rest'&&!seen[d]){done[d]=true;seen[d]=1}}
+    acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
+    save();render();list()}catch(e){}finally{syncing=false}}
+async function laps(a){const el=$('laps');if(!el||!gkey)return;
+  try{const res=await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`,{headers:AUTH()});if(!res.ok)return;const j=await res.json();
+    const iv=(j.icu_intervals||j||[]).filter(i=>i&&i.distance);if(iv.length<2||$('laps')!==el)return;
+    el.innerHTML=`<div class="lbl">Laps</div>`+(()=>{let w=0;return grp(iv.map(i=>`<div class="r2"><span>${i.type==='RECOVERY'?'Rest':'Rep '+(++w)} · ${i.distance>=1000?(i.distance/1000).toFixed(2)+' km':Math.round(i.distance)+' m'}</span><span>${hms(i.moving_time||i.elapsed_time||0)}${i.distance>=300?' · '+pace(i.distance/1000,i.moving_time||i.elapsed_time):''}${i.average_heartrate?' · ♥ '+Math.round(i.average_heartrate):''}</span></div>`))})()}catch(e){}}
 let ft='easy';
 function form(){ft='easy';
   $('sh-t').textContent='Add a run';$('sh-p').innerHTML='Log a run that wasn\'t in the plan';
@@ -356,6 +381,12 @@ function fill(){
     fit();v.oninput=()=>{v.value=v.value.replace(/\D/g,'').slice(0,3);fit();pend=+v.value||0;sync()};
     $('t-m').onclick=()=>setp((pend||tgt)-5);$('t-p').onclick=()=>setp((pend||tgt)+5);v.onchange=()=>{if(pend)setp(pend)};
     ok.onclick=()=>{if(ok.disabled)return;tgt=pend;saveT();week();thud();sync();v.blur();ok.classList.remove('bump');void ok.offsetWidth;ok.classList.add('bump');setTimeout(close,350)}}
+  else if(mode.startsWith('a:')){const a=(acts[sel]||[]).find(o=>'a:'+o.id===mode);if(!a)return;
+    $('sh-t').textContent=a.name||'Run';$('sh-p').innerHTML='<i style="background:var(--rest)"></i>From Garmin';
+    const row=(l,v)=>v?`<div class="r2"><span>${l}</span><span>${v}</span></div>`:'';
+    $('bd').innerHTML=`<div class="lbl">Summary</div>`+grp([row('Distance',a.km.toFixed(2)+' km'),row('Time',hms(a.sec)),row('Average pace',pace(a.km,a.sec)),row('Average HR',a.hr?a.hr+' bpm':''),row('Max HR',a.mhr?a.mhr+' bpm':''),row('Cadence',a.cad?a.cad+' spm':''),row('Elevation gain',a.el?a.el+' m':'')].filter(Boolean))
+      +`<div id="laps"></div><p class="note"><a href="https://intervals.icu/activities/${a.id}" target="_blank" rel="noopener" style="color:var(--thr)">Open in intervals.icu</a></p>`;
+    laps(a)}
   else if(mode.startsWith('x:')){const e=(ex[sel]||[]).find(o=>'x:'+o.id===mode);if(!e)return;
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
     $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km`;
@@ -389,7 +420,7 @@ function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!m.startsWith('x:'))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
+function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
 function close(){go('closed')}
 $('close').onclick=close;
 $('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
@@ -441,7 +472,7 @@ let skipClick=false;
        const k=b.dataset.m==='gym'?sel+'-gym':sel;setDone(k);
        const nb=lst.querySelector(`[data-m="${b.dataset.m}"]`);b=null;if(nb){nb.classList.add('bump')}return}}
    raf=requestAnimationFrame(loop)};
- lst.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t||t.dataset.m.startsWith('x:'))return;reset();skipClick=false;b=t;f=t.querySelector('.rf');x0=e.clientX;y0=e.clientY;t0=lastT=performance.now();act=true;raf=requestAnimationFrame(loop)});
+ lst.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t||/^[xa]:/.test(t.dataset.m))return;reset();skipClick=false;b=t;f=t.querySelector('.rf');x0=e.clientX;y0=e.clientY;t0=lastT=performance.now();act=true;raf=requestAnimationFrame(loop)});
  lst.addEventListener('pointermove',e=>{if(act&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)reset()});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>lst.addEventListener(ev,()=>{if(act)reset()}));
  lst.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
@@ -455,11 +486,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();pop.classLi
 addEventListener('resize',()=>{vp.style.height=P[1].offsetHeight+'px'});
 render();list();
 // new day (e.g. midnight Monday): move Today on and reset the week's km
+sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)sel=n;tdy=n;render();list()}
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='19';
+const V='20';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
