@@ -56,12 +56,14 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .c.past .m{opacity:.55}
 .list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px calc(96px + env(safe-area-inset-bottom) + var(--cut));-webkit-overflow-scrolling:touch}
 .list h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 4px 8px;letter-spacing:-.01em}
-.ev{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border-bottom:.5px solid var(--sep);transition:transform .25s var(--ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ev{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px 10px 10px;border-radius:14px;border-bottom:.5px solid var(--sep);transition:transform .25s var(--ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ev>*{position:relative}
 .ev .rf{position:absolute;inset:0;background:var(--easy);opacity:.18;transform:scaleX(0);transform-origin:left;pointer-events:none;will-change:transform}
 .ev .rf.back{transition:transform .3s var(--ease)}
 .ev.press{transform:scale(.98)}
-.ev.pop{animation:pp .45s var(--ease)}
+.ev.bump{animation:pp .45s var(--ease)}
+.ev.done{background:color-mix(in srgb,var(--easy) 16%,transparent);border-bottom-color:transparent;margin-bottom:6px}
+.ev.done .t{color:var(--easy)}
 .ev .b{width:4px;height:40px;border-radius:2px;flex:none}
 .ev .t{font-size:17px;font-weight:600}
 .ev .s{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -206,8 +208,8 @@ function list(){
   let h=`<h2>${sel===tdy?'Today · ':''}${fmt(sel)}</h2>`;
   if(!x)h+='<div class="empty">No sessions</div>';
   else{
-    h+=`<button class="ev" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓ ':''}${x.k?x.k+' km':''}</span></button>`;
-    if(x.g)h+=`<button class="ev" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
+    h+=`<button class="ev${done[sel]?' done':''}" data-m="run"><span class="rf"></span><span class="b" style="background:${col(x.t)}"></span><span class="w"><div class="t">${x.ti}</div><div class="s">${x.s.length?strip(x.s.find(s=>s.includes('<b>'))||x.s[0]):x.n||TY[x.t][0]}</div></span><span class="k${done[sel]?' ok':''}">${done[sel]?'✓ ':''}${x.k?x.k+' km':''}</span></button>`;
+    if(x.g)h+=`<button class="ev${done[sel+'-gym']?' done':''}" data-m="gym"><span class="rf"></span><span class="b" style="background:var(--gym)"></span><span class="w"><div class="t">Strength</div><div class="s">Later in the day</div></span><span class="k${done[sel+'-gym']?' ok':''}">${done[sel+'-gym']?'✓ ':''}35 min</span></button>`;
   }
   $('list').innerHTML=h;
 }
@@ -315,7 +317,7 @@ let skipClick=false;
      f.style.transform=`scaleX(${p})`;if(now-lastT>=STEP-p*40){lastT=now;tick()}
      if(p>=1){act=false;skipClick=true;thud();
        const k=b.dataset.m==='gym'?sel+'-gym':sel;setDone(k);
-       const nb=lst.querySelector(`[data-m="${b.dataset.m}"]`);b=null;if(nb){nb.classList.add('pop')}return}}
+       const nb=lst.querySelector(`[data-m="${b.dataset.m}"]`);b=null;if(nb){nb.classList.add('bump')}return}}
    raf=requestAnimationFrame(loop)};
  lst.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t)return;reset();skipClick=false;b=t;f=t.querySelector('.rf');x0=e.clientX;y0=e.clientY;t0=lastT=performance.now();act=true;raf=requestAnimationFrame(loop)});
  lst.addEventListener('pointermove',e=>{if(act&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)reset()});
@@ -338,7 +340,7 @@ addEventListener('resize',()=>{vp.style.height=P[1].offsetHeight+'px'});
 render();list();
 }
 // update check: if a newer version is on the server, load it straight away
-const V='3';
+const V='4';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
