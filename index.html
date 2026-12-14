@@ -156,6 +156,22 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .ptb{display:block;width:100%;height:50px;margin-top:6px;color:var(--thr);font-size:17px}
 .grp.blk{padding:0;display:block}
 .fm textarea{-webkit-user-select:text;user-select:text}
+.ghost{position:fixed;z-index:40;margin:0;pointer-events:none;background:var(--cell);border-radius:14px;box-shadow:0 0 0 rgba(0,0,0,0);transition:box-shadow .2s,scale .2s;will-change:transform}
+.ghost.up{scale:1.04;box-shadow:0 18px 40px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)}
+.ev.lifted{opacity:.25}
+.c.drop .n{background:var(--thr)!important;color:#fff!important;border-radius:50%;transform:scale(1.15);transition:transform .15s var(--ease)}
+.toast,.pkb{position:fixed;z-index:45;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;padding:0 8px 0 18px;height:48px;border-radius:24px;font-size:15px;font-weight:500;max-width:calc(100% - 32px);white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translate(-50%,140%);opacity:0;transition:transform .35s var(--ease),opacity .25s}
+.toast.in,.pkb.in{transform:translate(-50%,0);opacity:1}
+.toast span,.pkb span{overflow:hidden;text-overflow:ellipsis}
+.toast button,.pkb button{height:36px;padding:0 14px;border-radius:18px;color:var(--thr);font-weight:600}
+.pkb{top:calc(env(safe-area-inset-top) + 8px)!important;bottom:auto!important;height:48px!important;transform:translate(-50%,-160%)}
+body.picking .c[data-d]{animation:pk 1.2s ease-in-out infinite alternate}@keyframes pk{to{opacity:.55}}
+.ptr{position:relative;height:0;z-index:2;color:var(--mute)}
+.ptr svg{position:absolute;left:50%;top:0;opacity:0;transform:translate3d(-50%,-34px,0)}
+.ptr.arm{color:var(--thr)}.ptr.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{rotate:360deg}}
+.acts .ir{width:100%;text-align:left;color:var(--thr)}.acts .ir.red{color:var(--red)}
+.big{display:block;font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.big small{font-size:20px;font-weight:600;color:var(--mute)}
+.bar{display:block;height:6px;border-radius:3px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--easy);transform-origin:left;border-radius:3px}
 .fm input.pin{padding:13px 16px;min-height:48px;-webkit-appearance:none}
 .wkm small{font-size:13px;font-weight:500;color:var(--mute)}
 .tb{height:40px;padding:0 18px;font-size:16px;font-weight:600;margin-left:8px;color:var(--red)}
@@ -215,8 +231,11 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
     <div class="dow"><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div class="we">S</div><div class="we">S</div></div>
   </div>
   <div class="vp" id="vp"><div class="trk" id="trk"><div class="mon"></div><div class="mon"></div><div class="mon"></div></div></div>
+  <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="42 100"/></svg></div>
   <div class="list" id="list"></div>
 </div>
+<div class="pkb glass" id="pkb" hidden><span id="pkt"></span><button id="pkc">Cancel</button></div>
+<div class="toast glass" id="toast" hidden><span id="tt"></span><button id="tu">Undo</button></div>
 <div class="pop off" id="pop"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="in" id="in">
@@ -277,7 +296,7 @@ function mkMine(d,o){if(o.t==='gym')return{d,t:'gym',ti:o.ti||'Strength',k:0,s:[
   if(t==='thr')p.push('thr','jog');if(t==='hills')p.push('hill');if(t==='easy'||t==='long')p.push('easy');
   const sp={thr:230,hills:270,track:200,race:205}[t]||300;
   const k=Math.max(.5,Math.round(2*u.reduce((a,b)=>a+b.n*(b.w.km||(b.w.m?b.w.m/1000:b.w.sec/sp)),0))/2);
-  return{d,t,ti:o.ti||TY[t][0],k,s,p,n:o.n||'',u,mine:1,id:o.id,gen:o.gen,key:d+'#'+o.id}}
+  return{d,t,ti:o.ti||TY[t][0],k,s,p,n:o.n||'',u,mine:1,id:o.id,gen:o.gen,xid:o.xid,key:d+'#'+o.id}}
 // every session on a day, in order: the plan's (key = date) then his own (key = date#id). A plan rest day gives way to his own sessions.
 function ses(d){const m=(MINE[d]||[]).map(o=>mkMine(d,o)).sort((a,b)=>(a.t==='gym')-(b.t==='gym')),x=HIDE[d]?null:by[d];if(x)x.key=d;return x&&!(x.t==='rest'&&m.length)?[x,...m]:m}
 const sesBy=(d,k)=>ses(d).find(x=>x.key===k);
@@ -388,7 +407,7 @@ function week(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getD
   if(pd<7)p=tgt;
   {let g=0,q=0;for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);for(const y of ses(iso(d))){if(y.gen)g=1;q+=(y.k||0)+(/^(track|thr|hills|race)$/.test(y.t)?3:0)}}if(g)p=q}const tm=new Date(tdy+'T12:00:00');tm.setDate(tm.getDate()-((tm.getDay()+6)%7));const cur=iso(m)===iso(tm);
   $('wkm').innerHTML=`<small>${cur?'Week':m.getDate()+' '+m.toLocaleDateString('en-GB',{month:'short'})}</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
-function pick(k){
+function pick(k){if(PM){pmDrop(k);return}
   for(const b of document.querySelectorAll('.c.sel'))b.classList.remove('sel');
   sel=k;for(const b of document.querySelectorAll(`.c[data-d="${k}"]`))b.classList.add('sel');list();
 }
@@ -471,10 +490,11 @@ function gsetup(after){$('sh-d').textContent='';$('sh-t').textContent='Connect G
   $('g-s').onclick=()=>{gkey=$('g-k').value.trim();try{localStorage.setItem('runtraining-icu',gkey)}catch(e){}tick();after();sync()}}
 async function gsend(){const x=cur(),b=$('g-b'),n=$('g-n');if(!gkey){gsetup(()=>{fill();gsend()});return}
   b.disabled=true;b.textContent='Sending…';n.className='gnote';n.textContent='';
-  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:'rt-'+x.key,description:gwork(x)}];
+  const body=[{category:'WORKOUT',type:'Run',start_date_local:sel+'T00:00:00',name:gname(x),external_id:x.xid||'rt-'+x.key,description:gwork(x)}];
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(res.status===401||res.status===403){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.innerHTML='intervals.icu rejected the key. <u id="g-c">Change key</u>';$('g-c').onclick=()=>gsetup(()=>{fill();gsend()});return}
     if(!res.ok)throw new Error('HTTP '+res.status);
+    if(x.mine&&!x.xid){const o=(MINE[sel]||[]).find(q=>q.id===x.id);if(o){o.xid='rt-'+x.key;saveMine()}}
     thud();b.textContent='✓ Added to Garmin';n.textContent='Syncs to Garmin Connect shortly. Re-sending updates it rather than duplicating.';setTimeout(()=>{if($('g-b')===b){b.disabled=false}},1500);
   }catch(e){b.disabled=false;b.textContent='Add to Garmin';n.className='gnote err';n.textContent='Couldn\'t reach intervals.icu ('+(e.message||'network')+').'}}
 // Garmin runs come back in through intervals.icu: fetched when the app opens
@@ -562,13 +582,14 @@ function form(){if(!PL){PL={d:sel,t:'track',ti:'',n:'',u:PDEF.track()};PLold=nul
 function hidePlan(d){const x=by[d];if(!x||HIDE[d])return;HIDE[d]=1;saveHide();
   if(x.g){const id='g'+Date.now().toString(36);(MINE[d]=MINE[d]||[]).push({t:'gym',g:x.g,gn:x.gn||'',id});if(done[d+'-gym'])done[d+'#'+id]=true;saveMine();save()}}
 function editPlan(){const x=by[sel];PL={d:sel,t:PT.includes(x.t)?x.t:'easy',ti:x.ti||'',n:x.n||'',u:JSON.parse(JSON.stringify(blocks(x)))};if(!PL.u.length)PL.u=PDEF[PL.t]();PLold={d:sel,plan:1};mode='add';fill()}
-function delPlan(){hidePlan(sel);tick();render();list();close()}
+function delPlan(){const S=snap(),t=by[sel].ti;hidePlan(sel);tick();render();list();close();toast(`Deleted ${t}`,S)}
 function editMine(){const id=mode.slice(4),o=(MINE[sel]||[]).find(q=>q.id===id);if(!o)return;PL={d:sel,t:o.t,ti:o.ti||'',n:o.n||'',g:o.g||1,u:JSON.parse(JSON.stringify(o.u||[]))};PLold={d:sel,id};mode='add';fill()}
-function delMine(){const id=mode.slice(4);MINE[sel]=(MINE[sel]||[]).filter(q=>q.id!==id);if(!MINE[sel].length)delete MINE[sel];delete done[sel+'#'+id];save();saveMine();tick();render();list();close()}
+function delMine(){const S=snap(),id=mode.slice(4),t=(cur()||{}).ti||'session';setTimeout(()=>toast(`Deleted ${t}`,S),0);MINE[sel]=(MINE[sel]||[]).filter(q=>q.id!==id);if(!MINE[sel].length)delete MINE[sel];delete done[sel+'#'+id];save();saveMine();tick();render();list();close()}
 function fill(){
   const x=cur();$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
   else if(mode==='wk'){wform()}
+  else if(mode==='wsum'){wsum()}
   else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
     $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="text" inputmode="numeric" enterkeyhint="done" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>${gkey?`<p class="note" id="sst">${esc(sst||'Garmin: not synced yet')}</p>`:''}`;
     $('bd').insertAdjacentHTML('beforeend','<button class="dn go" id="t-ok" disabled><span class="tx"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Set target</span></button>');
@@ -588,13 +609,12 @@ function fill(){
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
     $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km${e.sec?' · '+hms(e.sec)+' · '+pace(+e.km,e.sec):''}`;
     $('bd').innerHTML=(e.n?`<div class="lbl">Details</div>`+grp(esc(e.n).split('\n').filter(Boolean).map(l=>`<div>${l}</div>`)):'<p class="note" style="margin-top:6px">No details added.</p>')+`<button class="dn del" id="f-del">Delete run</button>`;
-    $('f-del').onclick=()=>{ex[sel]=(ex[sel]||[]).filter(o=>o!==e);if(!ex[sel].length)delete ex[sel];saveEx();tick();fitness();renderPop();render();list();close()};
+    $('f-del').onclick=()=>{const S=snap();setTimeout(()=>toast('Deleted run',S),0);ex[sel]=(ex[sel]||[]).filter(o=>o!==e);if(!ex[sel].length)delete ex[sel];saveEx();tick();fitness();renderPop();render();list();close()};
   }
   else if(mode==='gym'||x&&x.t==='gym'){const gx=mode==='gym'?by[sel]:x;
     $('sh-t').textContent='Strength';
     $('sh-p').innerHTML='<i style="background:var(--gym)"></i>Dumbbells, kettlebells and bands';
-    $('bd').innerHTML=(gx.gn?`<p class="note" style="margin-top:6px">${gx.gn}</p>`:'')+`<div class="lbl">Exercises</div>`+grp(GYM[gx.g].map(e=>`<div class="r2"><span>${e[0]}</span><span>${e[1]}</span></div>`))+`<p class="note">About 35 minutes. Leave 2 reps in the tank and never go to failure. If you're short on time, do the calf and shin work first. Stop anything that bothers your back.</p>`+HB+(gx.mine?'<button class="dn" id="m-e">Edit session</button><button class="dn del" id="m-d">Delete session</button>':'');
-    if(gx.mine){$('m-e').onclick=editMine;$('m-d').onclick=delMine}
+    $('bd').innerHTML=(gx.gn?`<p class="note" style="margin-top:6px">${gx.gn}</p>`:'')+`<div class="lbl">Exercises</div>`+grp(GYM[gx.g].map(e=>`<div class="r2"><span>${e[0]}</span><span>${e[1]}</span></div>`))+`<p class="note">About 35 minutes. Leave 2 reps in the tank and never go to failure. If you're short on time, do the calf and shin work first. Stop anything that bothers your back.</p>`+HB+(gx.mine?ACTS:'');if(gx.mine)bindActs(gx)
   }else{
     $('sh-t').textContent=x.ti;
     const mr=claims(sel,true).get(x.key);
@@ -603,8 +623,7 @@ function fill(){
     $('bd').innerHTML=(mr?`<div class="lbl">What you ran</div>`+grp([row('Distance',mr.km.toFixed(2)+' km'),row('Time',hms(mr.sec)),row('Average pace',pace(mr.km,mr.sec)),row('Average HR',mr.hr?mr.hr+' bpm':''),row('Max HR',mr.mhr?mr.mhr+' bpm':'')].filter(Boolean))+'<div id="laps"></div>':'')+(x.s.length?`<div class="lbl">Session</div>`+grp(x.s.map(s=>`<div>${s}</div>`)):'')
       +(x.p.length?`<div class="lbl">Paces</div>`+grp(x.p.map(k=>`<div class="r2"><span>${PE[k][0]}</span><span>${NOSCALE[k]?PE[k][1]:sp(PE[k][1])}</span></div>`)):'')
       +(x.n?`<p class="note">${x.n}</p>`:'')
-      +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'')+'<button class="dn" id="m-e">Edit session</button><button class="dn del" id="m-d">Delete session</button>';
-    $('m-e').onclick=x.mine?editMine:editPlan;$('m-d').onclick=x.mine?delMine:delPlan
+      +(x.t!=='rest'&&x.s.length&&!/^Done/.test(x.s[0])?'<button class="dn gar" id="g-b">Add to Garmin</button><p class="gnote" id="g-n"></p>':'')+(x.t!=='rest'?HB:'')+ACTS;bindActs(x)
   }
   $('bd').scrollTop=0;
   if($('dn'))label();
@@ -622,10 +641,10 @@ function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel]&&!m.startsWith('run:')&&m!=='add'&&m!=='wk'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
+function open(m){if(!by[sel]&&!m.startsWith('run:')&&m!=='add'&&m!=='wk'&&m!=='wsum'&&m!=='tgt'&&!/^[xa]:/.test(m))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
 function close(){go('closed')}
 $('close').onclick=close;
-$('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
+$('wkm').onclick=()=>{pop.classList.add('off');open('wsum')};
 $('addb').onclick=()=>{pop.classList.add('off');PL=null;open('add')};scrim.onclick=close;
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(skipClick){skipClick=false;return}open(b.dataset.m)});
 // drag: from the header any time, or from the content when it is scrolled to the top
@@ -675,10 +694,92 @@ let skipClick=false;
        const nb=lst.querySelector(`[data-m="${b.dataset.m}"]`);b=null;if(nb){nb.classList.add('bump')}return}}
    raf=requestAnimationFrame(loop)};
  lst.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t||/^[xa]:/.test(t.dataset.m))return;reset();skipClick=false;b=t;f=t.querySelector('.rf');x0=e.clientX;y0=e.clientY;t0=lastT=performance.now();act=true;raf=requestAnimationFrame(loop)});
- lst.addEventListener('pointermove',e=>{if(act&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)reset()});
- ['pointerup','pointercancel','pointerleave'].forEach(ev=>lst.addEventListener(ev,()=>{if(act)reset()}));
+ // press, then move: the card lifts and can be dropped on any day in the calendar
+ let drag=null;
+ const canDrag=m=>m==='run'||m.startsWith('run:');
+ const startDrag=e=>{const r0=b.getBoundingClientRect(),w=Math.min(r0.width,280),r={left:Math.min(r0.left+Math.max(0,e.clientX-r0.left-w+24),r0.left+r0.width-w),top:r0.top,width:w,height:r0.height},g=b.cloneNode(true);g.classList.remove('press');g.classList.add('ghost');g.querySelector('.rf').style.transform='scaleX(0)';
+   g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(g);
+   drag={m:b.dataset.m,src:b,g,dx:e.clientX-r.left,dy:e.clientY-r.top,over:null,from:sel};cancelAnimationFrame(raf);act=false;
+   b.classList.remove('press');f.classList.add('back');f.style.transform='scaleX(0)';b.classList.add('lifted');b=null;tick();
+   requestAnimationFrame(()=>g.classList.add('up'))};
+ const moveDrag=e=>{const d=drag;d.g.style.transform=`translate3d(${e.clientX-d.dx-parseFloat(d.g.style.left)}px,${e.clientY-d.dy-parseFloat(d.g.style.top)}px,0)`;
+   const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.c[data-d]'),k=c?c.dataset.d:null;
+   if(k!==d.over){for(const o of document.querySelectorAll('.c.drop'))o.classList.remove('drop');if(c&&k!==d.from){c.classList.add('drop');tick()}d.over=k}};
+ const endDrag=()=>{const d=drag;drag=null;for(const o of document.querySelectorAll('.c.drop'))o.classList.remove('drop');skipClick=true;
+   if(d.over&&d.over!==d.from){const c=document.querySelector(`.c[data-d="${d.over}"]`),r=c.getBoundingClientRect();
+     d.g.style.transition='transform .28s var(--ease),opacity .28s';d.g.style.transform=`translate3d(${r.left+r.width/2-parseFloat(d.g.style.left)-d.g.offsetWidth/2}px,${r.top+r.height/2-parseFloat(d.g.style.top)-d.g.offsetHeight/2}px,0) scale(.2)`;d.g.style.opacity='0';
+     setTimeout(()=>d.g.remove(),300);moveTo(d.m,d.from,d.over,false)}
+   else{d.g.classList.remove('up');d.g.style.transition='transform .3s var(--ease)';d.g.style.transform='translate3d(0,0,0)';setTimeout(()=>{d.g.remove();d.src.classList.remove('lifted')},300)}};
+ addEventListener('pointermove',e=>{if(drag){moveDrag(e);return}if(!act)return;const far=Math.hypot(e.clientX-x0,e.clientY-y0)>10;
+   if(far&&b&&b.classList.contains('press')&&canDrag(b.dataset.m)){startDrag(e);moveDrag(e)}else if(far)reset()});
+ lst.addEventListener('touchmove',e=>{if(drag||(b&&b.classList.contains('press')))e.preventDefault()},{passive:false});
+ ['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{if(drag){endDrag();return}if(act)reset()}));
+ lst.addEventListener('pointerleave',()=>{if(act&&!drag)reset()});
+ window.__dragTest=1;
  lst.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
 }
+// ---------- moving, copying, undo ----------
+const snap=()=>JSON.stringify({MINE,HIDE,done});
+function restore(S){const o=JSON.parse(S);MINE=o.MINE;HIDE=o.HIDE;done=o.done;saveMine();saveHide();save();render();list()}
+let tT=0;
+function toast(msg,S){const t=$('toast');$('tt').textContent=msg;$('tu').hidden=!S;t.hidden=false;t.classList.remove('in');void t.offsetWidth;t.classList.add('in');
+  clearTimeout(tT);tT=setTimeout(()=>{t.classList.remove('in');setTimeout(()=>{t.hidden=true},300)},5000);
+  $('tu').onclick=()=>{clearTimeout(tT);restore(S);tick();t.classList.remove('in');setTimeout(()=>{t.hidden=true},300)}}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+// m = 'run' (plan session) or 'run:id' (his own); copy keeps the original
+function moveTo(m,from,to,copy){const S=snap();let ti,nk;
+  if(m==='run'){const x=by[from];if(!x)return;ti=x.ti;const id=nid(),o={t:PT.includes(x.t)?x.t:'easy',ti:x.ti,n:x.n||'',u:JSON.parse(JSON.stringify(blocks(x)))};
+    if(!copy){o.xid='rt-'+from;HIDE[from]=1;if(x.g){(MINE[from]=MINE[from]||[]).push({t:'gym',g:x.g,gn:x.gn||'',id:'g'+id})}if(done[from])done[to+'#'+id]=true;delete done[from]}
+    (MINE[to]=MINE[to]||[]).push({...o,id});nk=to+'#'+id}
+  else{const id=m.slice(4),L=MINE[from]||[],o=L.find(q=>q.id===id);if(!o)return;ti=mkMine(from,o).ti;
+    if(copy){const c=JSON.parse(JSON.stringify(o));delete c.xid;delete c.gen;c.id=nid();(MINE[to]=MINE[to]||[]).push(c);nk=to+'#'+c.id}
+    else{MINE[from]=L.filter(q=>q!==o);if(!MINE[from].length)delete MINE[from];delete o.gen;(MINE[to]=MINE[to]||[]).push(o);
+      if(done[from+'#'+id]){done[to+'#'+id]=true;delete done[from+'#'+id]}nk=to+'#'+id;resend(to,o)}}
+  saveMine();saveHide();save();thud();sel=to;const t=pd(to);if(t.getFullYear()!==ym[0]||t.getMonth()!==ym[1]){ym=[t.getFullYear(),t.getMonth()]}render();list();
+  const nb=document.querySelector(`#list [data-m="run:${nk.split('#')[1]}"]`);if(nb)nb.classList.add('bump');
+  toast(`${copy?'Copied':'Moved'} ${ti} to ${pd(to).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}`,S)}
+// if a moved session was already on Garmin, move it there too (same workout id, new date)
+async function resend(d,o){if(!gkey||!o.xid||o.t==='gym')return;const x=mkMine(d,o);
+  try{await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify([{category:'WORKOUT',type:'Run',start_date_local:d+'T00:00:00',name:gname(x),external_id:o.xid,description:gwork(x)}])})}catch(e){}}
+// tap Move / Copy in a session, then tap a day
+let PM=null;
+function pmStart(copy){const x=cur();PM={m:mode,from:sel,copy};close();$('pkt').textContent=`Tap a day to ${copy?'copy':'move'} ${x.ti}`;const b=$('pkb');b.hidden=false;b.classList.remove('in');void b.offsetWidth;b.classList.add('in');document.body.classList.add('picking')}
+function pmEnd(){PM=null;const b=$('pkb');b.classList.remove('in');document.body.classList.remove('picking');setTimeout(()=>{if(!PM)b.hidden=true},300)}
+function pmDrop(k){const P=PM;pmEnd();if(k===P.from&&!P.copy){tick();return}moveTo(P.m,P.from,k,P.copy)}
+$('pkc').onclick=()=>{pmEnd();tick()};
+const ACTS='<div class="grp acts" style="margin-top:18px"><button class="ir" id="m-mv"><span>Move to another day</span></button><button class="ir" id="m-cp"><span>Copy to another day</span></button><button class="ir" id="m-e"><span>Edit session</span></button><button class="ir red" id="m-d"><span>Delete session</span></button></div>';
+function bindActs(x){$('m-mv').onclick=()=>pmStart(false);$('m-cp').onclick=()=>pmStart(true);$('m-e').onclick=x.mine?editMine:editPlan;$('m-d').onclick=x.mine?delMine:delPlan}
+// week summary (tap the week pill)
+function wsum(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));const m0=iso(m);
+  let km=0,sec=0,el=0,runs=0,lr=0,pl=0,pd_=0,gy=0,gd=0,rows='';
+  for(let i=0;i<7;i++){const d=addD(m0,i),ac=acts[d]||[],xs=ex[d]||[],S=ses(d);let dk=0;
+    for(const a of ac){dk+=a.km;sec+=a.sec||0;el+=a.el||0;runs++;lr=Math.max(lr,a.km)}for(const e of xs){dk+=+e.km||0;sec+=e.sec||0;runs++;lr=Math.max(lr,+e.km||0)}
+    for(const y of S){if(y.t==='gym'){gy++;if(done[y.key])gd++}else if(y.t!=='rest'){pl++;if(done[y.key])pd_++}if(y===by[d]&&y.g){gy++;if(done[d+'-gym'])gd++}}
+    km+=dk;const nm=S.filter(y=>y.t!=='rest').map(y=>y.ti).join(', ');
+    rows+=`<div class="ir sm"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}<span class="mu" style="margin-left:10px">${esc(nm)||'Rest'}</span></span><span class="${dk?'':'mu'}">${dk?(Math.round(dk*10)/10)+' km':'–'}</span></div>`}
+  const tg=+($('wkm').textContent.match(/\/\s*(\d+)/)||[])[1]||tgt,pc=Math.min(1,km/tg);
+  $('sh-d').textContent='';$('sh-t').textContent=iso(m)===monOf(tdy)?'This week':'Week of '+m.toLocaleDateString('en-GB',{day:'numeric',month:'long'});$('sh-p').innerHTML=`${m.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} to ${pd(addD(m0,6)).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+  const h=Math.floor(sec/3600),mi=Math.round(sec%3600/60);
+  $('bd').innerHTML=`<div class="fm"><div class="grp" style="margin-top:14px"><div style="padding:16px"><span class="big">${Math.round(km*10)/10}<small> / ${Math.round(tg)} km</small></span><span class="bar"><i style="transform:scaleX(${pc})"></i></span></div></div>
+  <div class="grp" style="margin-top:18px"><div class="ir"><span>Runs</span><span class="mu">${runs}</span></div><div class="ir"><span>Time on feet</span><span class="mu">${sec?(h?h+' h ':'')+mi+' min':'–'}</span></div>
+  <div class="ir"><span>Sessions done</span><span class="mu">${pd_} of ${pl}</span></div>${gy?`<div class="ir"><span>Strength done</span><span class="mu">${gd} of ${gy}</span></div>`:''}
+  <div class="ir"><span>Longest run</span><span class="mu">${lr?(Math.round(lr*10)/10)+' km':'–'}</span></div>${el?`<div class="ir"><span>Climb</span><span class="mu">${el} m</span></div>`:''}</div>
+  <div class="lbl">Days</div><div class="grp">${rows}</div>
+  <div class="grp acts" style="margin-top:18px"><button class="ir" id="ws-t"><span>Weekly target</span><span class="mu">${tgt} km ›</span></button></div>
+  <p class="note">The weekly target is used for weeks without a plan.</p></div>`;
+  $('ws-t').onclick=()=>{mode='tgt';fill();tick()}}
+// pull down on the day list to fetch new Garmin runs
+{const L=$('list'),I=$('ptr');let y0=null,dy=0,on=false;
+ L.addEventListener('touchstart',e=>{y0=L.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;dy=0;on=false},{passive:true});
+ L.addEventListener('touchmove',e=>{if(y0===null||document.querySelector('.ghost'))return;const d=e.touches[0].clientY-y0;if(d<=0){if(on){on=false;L.style.transform='';I.style.opacity=0}return}
+   if(L.querySelector('.press'))return;if(L.scrollTop>0)return;e.preventDefault();on=true;dy=Math.min(110,d*.45);L.style.transition='none';L.style.transform=`translate3d(0,${dy}px,0)`;
+   I.style.opacity=Math.min(1,dy/60);I.style.transform=`translate3d(-50%,${dy-34}px,0) rotate(${dy*4}deg)`;if(dy>=64&&!I.classList.contains('arm')){I.classList.add('arm');tick()}else if(dy<64)I.classList.remove('arm')},{passive:false});
+ const done_=()=>{L.style.transition='transform .35s var(--ease)';L.style.transform='';I.style.transition='opacity .25s, transform .35s var(--ease)';I.style.opacity=0;I.style.transform='translate3d(-50%,-34px,0)';I.classList.remove('spin');setTimeout(()=>{I.style.transition=''},350)};
+ L.addEventListener('touchend',async()=>{if(!on){y0=null;return}on=false;y0=null;
+   if(!I.classList.contains('arm')){done_();return}I.classList.remove('arm');
+   if(!gkey){done_();toast('Garmin isn\'t connected yet');return}
+   L.style.transition='transform .25s var(--ease)';L.style.transform='translate3d(0,56px,0)';I.style.transform='translate3d(-50%,22px,0)';I.classList.add('spin');
+   const t0=Date.now();await sync();const w=Math.max(0,600-(Date.now()-t0));setTimeout(()=>{done_();toast(/failed/.test(sst)?sst:'Garmin runs up to date')},w)})}
 // ---------- Plan my weeks: a rule-based block builder ----------
 // Builds on the last block and on his real Garmin km, adds ~6%/week with every 4th week easier, tapers into races,
 // and writes its own sessions in the style he already runs (track 4.5-8.5 km of reps with standing rest, threshold 26-45 min with jog recoveries).
@@ -860,7 +961,7 @@ function wprev(){const G=GEN;$('sh-t').textContent='Your plan';$('sh-p').innerHT
     $('bd').innerHTML=`<div class="fm"><p class="note" style="margin-top:6px">Added ${G.out.length} sessions to your calendar.</p><button class="dn go" id="w-ga">Add all runs to Garmin</button><p class="gnote" id="w-gn"></p><button class="ptb" id="w-x">Done</button></div>`;
     $('w-x').onclick=close;$('w-ga').onclick=()=>gsendAll(id)}}
 async function gsendAll(id){const b=$('w-ga'),n=$('w-gn');if(!gkey){gsetup(()=>{mode='wk';wprev()});return}
-  const body=[];for(const d in MINE)for(const o of MINE[d])if(o.gen===id&&o.t!=='gym'){const x=mkMine(d,o);body.push({category:'WORKOUT',type:'Run',start_date_local:d+'T00:00:00',name:gname(x),external_id:'rt-'+x.key,description:gwork(x)})}
+  const body=[];for(const d in MINE)for(const o of MINE[d])if(o.gen===id&&o.t!=='gym'){const x=mkMine(d,o);body.push({category:'WORKOUT',type:'Run',start_date_local:d+'T00:00:00',name:gname(x),external_id:x.xid||'rt-'+x.key,description:gwork(x)});o.xid=o.xid||'rt-'+x.key}
   b.disabled=true;b.textContent='Sending…';
   try{const res=await fetch('https://intervals.icu/api/v1/athlete/0/events/bulk?upsert=true',{method:'POST',headers:{'Authorization':'Basic '+btoa('API_KEY:'+gkey),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok)throw new Error('HTTP '+res.status);thud();b.textContent=`✓ ${body.length} runs added to Garmin`;n.textContent='They sync to Garmin Connect shortly.'}
@@ -884,7 +985,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='43';
+const V='44';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
