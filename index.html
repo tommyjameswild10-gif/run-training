@@ -73,7 +73,11 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .empty{color:var(--mute);text-align:center;padding:36px 0;font-size:20px;font-weight:600}
 .wkm{position:absolute;right:16px;top:10px;height:40px;padding:0 16px;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .addb{position:absolute;right:16px;top:64px;width:40px;height:40px;display:grid;place-items:center;color:var(--red)}
-.addb:active{opacity:.5}
+.addb:active,.wkm:active{opacity:.5}
+.stp{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
+.stp button{width:44px;height:44px;border-radius:50%;background:var(--sheet);font-size:24px;font-weight:500;color:var(--ink)}
+.stp .v{display:flex;align-items:baseline;gap:6px}.stp .v input{width:3.2ch;text-align:right;font-size:34px;font-weight:700;letter-spacing:-.02em;border:0;background:none;color:var(--ink);font-family:inherit;outline:none}
+.stp .v span{font-size:20px;font-weight:600;color:var(--mute)}
 .fm input,.fm textarea{width:100%;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);outline:none;resize:none}
 .fm .dist{display:flex;align-items:baseline;gap:6px;padding:14px 16px}
 .fm .dist input{font-size:34px;font-weight:700;letter-spacing:-.02em;width:auto;flex:1;min-width:0}
@@ -141,7 +145,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 <body>
 <div class="app">
   <div class="hdr">
-    <button class="pbtn glass" id="pbtn" aria-expanded="false" aria-controls="pop">Paces <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="tb glass" id="tb">Today</button><div class="wkm glass" id="wkm"></div><button class="addb" id="addb" aria-label="Add a run"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button class="pbtn glass" id="pbtn" aria-expanded="false" aria-controls="pop">Paces <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="tb glass" id="tb">Today</button><button class="wkm glass" id="wkm" aria-label="Weekly target"></button><button class="addb" id="addb" aria-label="Add a run"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <h1 id="mt"></h1>
     <div class="dow"><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div class="we">S</div><div class="we">S</div></div>
   </div>
@@ -200,6 +204,8 @@ let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}cat
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 const XT={easy:['Easy','--easy'],long:['Long run','--long'],track:['Track','--track'],thr:['Threshold','--thr'],wu:['Warm-up / cool-down','--rest']};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tgt=60;try{tgt=+(localStorage.getItem('runtraining-target')||60)||60}catch(e){}
+const saveT=()=>{try{localStorage.setItem('runtraining-target',String(tgt))}catch(e){}};
 const save=()=>{try{localStorage.setItem('runtraining-done',JSON.stringify(done))}catch(e){}};
 let sel=tdy;
 let ym=[new Date().getFullYear(),new Date().getMonth()];
@@ -238,7 +244,7 @@ function list(){
 }
 function week(){const t=new Date(tdy+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));let r=0,p=0;
   for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),x=by[k];if(x&&x.k){p+=x.k;if(done[k])r+=x.k}for(const e of ex[k]||[])r+=+e.km||0}
-  $('wkm').innerHTML=`<small>Week</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
+  if(!p)p=tgt;$('wkm').innerHTML=`<small>Week</small>${Math.round(r*10)/10}<small>/ ${Math.round(p)} km</small>`}
 function pick(k){
   for(const b of document.querySelectorAll('.c.sel'))b.classList.remove('sel');
   sel=k;for(const b of document.querySelectorAll(`.c[data-d="${k}"]`))b.classList.add('sel');list();
@@ -282,6 +288,10 @@ function form(){ft='easy';
 function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
   if(mode==='add'){form()}
+  else if(mode==='tgt'){$('sh-d').textContent='';$('sh-t').textContent='Weekly target';$('sh-p').innerHTML='For weeks without a plan';
+    $('bd').innerHTML=`<div class="grp" style="margin-top:10px"><div class="stp"><button id="t-m" aria-label="Less">−</button><label class="v"><input id="t-v" type="number" inputmode="numeric" value="${tgt}"><span>km</span></label><button id="t-p" aria-label="More">+</button></div></div><p class="note">Weeks in a training plan use the plan's total. Any other week uses this target. Build up slowly, by about 5 km a week, to keep your shins happy.</p>`;
+    const v=$('t-v'),setv=n=>{tgt=Math.max(5,Math.min(200,Math.round(n)));v.value=tgt;saveT();week();tick()};
+    $('t-m').onclick=()=>setv(tgt-5);$('t-p').onclick=()=>setv(tgt+5);v.onchange=()=>setv(+v.value||tgt)}
   else if(mode.startsWith('x:')){const e=(ex[sel]||[]).find(o=>'x:'+o.id===mode);if(!e)return;
     $('sh-t').textContent=XT[e.t][0]==='Easy'?'Easy run':XT[e.t][0];
     $('sh-p').innerHTML=`<i style="background:var(${XT[e.t][1]})"></i>Logged · ${e.km} km`;
@@ -314,9 +324,10 @@ function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel]&&m!=='add'&&!m.startsWith('x:'))return;mode=m;fill();place(innerHeight+160,false);void sh.offsetHeight;go('mid')}
+function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!m.startsWith('x:'))return;mode=m;fill();place(innerHeight+160,false);void sh.offsetHeight;go('mid')}
 function close(){go('closed')}
 $('close').onclick=close;
+$('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
 $('addb').onclick=()=>{pop.classList.add('off');open('add');setTimeout(()=>{const k=$('f-km');if(k)k.focus()},350)};scrim.onclick=close;
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(skipClick){skipClick=false;return}open(b.dataset.m)});
 // drag: from the header any time, or from the content when it is scrolled to the top
@@ -389,7 +400,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='6';
+const V='7';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
