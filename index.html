@@ -483,7 +483,7 @@ let skipClick=false;
  lst.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
 }
 // paces dropdown
-$('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${p[1]}</span></div>`).join('')+`<div class="r f">Track: standing rest between reps. Threshold: jog recoveries.</div>`;
+$('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${p[1]}</span></div>`).join('');
 const pop=$('pop'),pb=$('pbtn');
 pb.onclick=e=>{e.stopPropagation();const o=pop.classList.toggle('off');pb.setAttribute('aria-expanded',!o)};
 document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!pop.classList.contains('off')){pop.classList.add('off');pb.setAttribute('aria-expanded',false)}});
@@ -496,7 +496,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='24';
+const V='25';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
