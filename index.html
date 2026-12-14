@@ -184,24 +184,24 @@ const PE={easy:['Easy','5:00–5:30/km · HR under 150'],strides:['Strides','Fas
 // [date, type, title, km, steps, paces, note, strength(1|2), strength note]
 const D=[
 ['2026-12-13','long','Easy long run',23.5,['Done: 23.5 km'],[],''],
-['2026-12-14','track','Track sharpener',10,['3 km warm-up + 4 strides','<b>1 x 1600m</b> · 2 min rest','<b>3 x 800m</b> · 90 s rest','<b>4 x 200m</b> · 60 s rest','2 km cool-down'],['m16','m8','m2','easy'],'The 800s are your race test. If they feel controlled and you could do two more, go for sub-17 on Saturday.',1,'Go light today: about half your usual weights, nothing near failure.'],
+['2026-12-14','track','Track sharpener',10,['<b>1 x 1600m</b> · 2 min rest','<b>3 x 800m</b> · 90 s rest','<b>4 x 200m</b> · 60 s rest'],['m16','m8','m2','easy'],'The 800s are your race test. If they feel controlled and you could do two more, go for sub-17 on Saturday.',1,'Go light today: about half your usual weights, nothing near failure.'],
 ['2026-12-15','easy','Easy + strides',7,['Easy 7 km','6 x 20 s strides'],['easy','strides'],''],
 ['2026-12-16','easy','Easy',7,['Easy 7 km'],['easy'],''],
 ['2026-12-17','easy','Easy + strides',5,['Easy 5 km','4 x 20 s strides'],['easy','strides'],''],
 ['2026-12-18','rest','Rest',0,[],[],'Rest before the race.'],
-['2026-12-19','race','5k race',10,['3 km warm-up with 4 strides','<b>5k race</b>','2 km cool-down'],['sub17','b'],'Go for sub-17 if Monday’s 800s felt controlled. Never faster than 3:20 for the first km.'],
+['2026-12-19','race','5k race',10,['<b>5k race</b>'],['sub17','b'],'Go for sub-17 if Monday’s 800s felt controlled. Never faster than 3:20 for the first km.'],
 ['2026-12-20','easy','Very easy',5,['Easy 5 km'],['easy'],'Day after the race, before work.'],
-['2026-12-21','track','Track',10,['3 km warm-up','<b>5 x 1k</b> · 2 min rest','2 km cool-down'],['k1','easy'],'',1],
+['2026-12-21','track','Track',10,['<b>5 x 1k</b> · 2 min rest'],['k1','easy'],'',1],
 ['2026-12-22','easy','Easy + hill sprints',7,['Easy 7 km','6 x 10 s uphill sprints, walk back down'],['easy'],''],
 ['2026-12-23','easy','Easy',10,['Easy 10 km'],['easy'],''],
-['2026-12-24','thr','Threshold',12,['3 km warm-up','<b>4 x 7 min</b> · 90 s jog','2 km cool-down'],['thr','jog'],'',2,'If the gym shuts early, do this on Wednesday.'],
+['2026-12-24','thr','Threshold',12,['<b>4 x 7 min</b> · 90 s jog'],['thr','jog'],'',2,'If the gym shuts early, do this on Wednesday.'],
 ['2026-12-25','rest','Rest',0,[],[],'Christmas Day.'],
 ['2026-12-26','long','Long run',17,['<b>17 km easy</b>'],['easy'],'A Boxing Day parkrun, run easy, can be part of it.'],
 ['2026-12-27','easy','Easy',6,['Easy 6 km'],['easy'],'Before work.'],
-['2026-12-28','hills','Hill session',10,['3 km warm-up','<b>10 x 60 s uphill</b> · walk or jog slowly down','2 km cool-down'],['hill','easy'],'In place of track. Go down gently to protect your shins.',1],
+['2026-12-28','hills','Hill session',10,['<b>10 x 60 s uphill</b> · walk or jog slowly down'],['hill','easy'],'In place of track. Go down gently to protect your shins.',1],
 ['2026-12-29','easy','Easy + hill sprints',7,['Easy 7 km','6 x 10 s uphill sprints'],['easy'],''],
 ['2026-12-30','easy','Easy',9,['Easy 9 km'],['easy'],''],
-['2026-12-31','thr','Threshold',12,['3 km warm-up','<b>3 x 10 min</b> · 90 s jog','2 km cool-down'],['thr','jog'],'',2],
+['2026-12-31','thr','Threshold',12,['<b>3 x 10 min</b> · 90 s jog'],['thr','jog'],'',2],
 ['2027-01-01','rest','Rest',0,[],[],'Or an easy parkrun at 5:00/km or slower. If you do, make Wednesday 7 km.'],
 ['2027-01-02','long','Long run',18,['<b>18 km easy</b>'],['easy','ls'],'Only run the last 3 km quicker if your shins are quiet.'],
 ['2027-01-03','easy','Easy',6,['Easy 6 km'],['easy'],'Back at uni tomorrow.']
@@ -213,6 +213,12 @@ const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+Stri
 let tdy=iso(new Date());
 let done={};try{done=JSON.parse(localStorage.getItem('runtraining-done')||'{}')}catch(e){}
 let ex={};try{ex=JSON.parse(localStorage.getItem('runtraining-extra')||'{}')}catch(e){}
+// tick a planned day off once a run is logged for it (Garmin or added by hand). Sessions with reps or a race: any run that day counts. Easy and long days: 60% of the planned km.
+function autoTick(d,ga,seen){const x=by[d];if(!x||x.t==='rest'||!x.k||seen[d]||done[d])return false;
+  const runs=[...(ga||[]),...(ex[d]||[]).filter(e=>e.t!=='wu')];if(!runs.length)return false;
+  const reps=x.t==='race'||x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t));
+  const ok=reps||runs.reduce((t,a)=>t+(+a.km||0),0)>=x.k*.6;
+  if(ok){done[d]=true;seen[d]=1}return ok}
 const saveEx=()=>{try{localStorage.setItem('runtraining-extra',JSON.stringify(ex))}catch(e){}};
 let acts={};try{acts=JSON.parse(localStorage.getItem('runtraining-acts')||'{}')}catch(e){}
 // paces follow fitness: best recent hard continuous effort -> 5k equivalent (Riegel) vs the baseline the plan was written for
@@ -380,12 +386,7 @@ async function sync(){if(!gkey||syncing)return;syncing=true;
       (n[d]=n[d]||[]).push({id:a.id,name:a.name,pe:a.paired_event_id||0,km:(a.distance||0)/1000,sec:a.moving_time||a.elapsed_time||0,et:a.elapsed_time||0,hr:a.average_heartrate?Math.round(a.average_heartrate):0,mhr:a.max_heartrate?Math.round(a.max_heartrate):0,cad:a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):0,el:a.total_elevation_gain?Math.round(a.total_elevation_gain):0,t:a.start_date_local})}
     for(const d in n)n[d].sort((a,b)=>a.t<b.t?-1:1);
     let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}
-    const nm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
-    for(const d in n){const x=by[d];if(!x||x.t==='rest'||seen[d])continue;
-      const reps=x.s.some(t=>/ x \d/.test(t.replace(/<\/?b>/g,''))&&!/strides|sprints/.test(t))||x.t==='race';
-      const ok=reps?n[d].some(a=>a.pe||nm(a.name)===nm(gname(x))||(x.t==='race'&&a.km>=4.9&&a.km<=5.3))
-                   :n[d].reduce((t,a)=>t+a.km,0)>=x.k*.8;
-      if(ok){done[d]=true;seen[d]=1}}
+    for(const d of new Set([...Object.keys(n),...Object.keys(ex)]))autoTick(d,n[d],seen);
     acts=n;try{localStorage.setItem('runtraining-acts',JSON.stringify(acts));localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}
     fitness();if(window.renderPop)renderPop();save();render();list();const c=Object.values(n).reduce((t,a)=>t+a.length,0),all=L.length,stub=L.filter(a=>a&&a._note).length;sst=`Garmin: ${c} runs found (${all} activities) in the last 8 weeks${stub?` · ${stub} hidden (Strava)`:''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}catch(e){sst='Garmin sync failed: '+(e.message||'network')}finally{syncing=false;try{localStorage.setItem('runtraining-sst',sst)}catch(_){}}}
 async function laps(a){const el=$('laps');if(!el||!gkey)return;
@@ -405,7 +406,7 @@ function form(){ft='easy';
   TF.forEach((f,i)=>{f.oninput=()=>{f.value=f.value.replace(/\D/g,'').slice(0,f.maxLength);if(i>0&&+f.value>59)f.value='59';if(f.value.length>=f.maxLength&&TF[i+1])TF[i+1].focus()};f.onfocus=()=>f.select()});
   km.oninput=()=>{sv.disabled=!(parseFloat(km.value)>0)};
   $('f-t').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ft=b.dataset.t;for(const o of $('f-t').children)o.classList.toggle('on',o===b);$('f-tw').hidden=ft!=='race';tick()};
-  sv.onclick=()=>{const v=Math.round(parseFloat(km.value)*100)/100;if(!(v>0))return;(ex[sel]=ex[sel]||[]).push({id:Date.now().toString(36),km:v,t:ft,n:$('f-n').value.trim(),sec:ft==='race'?(+$('t-h').value||0)*3600+(+$('t-mi').value||0)*60+(+$('t-se').value||0):0});saveEx();thud();fitness();renderPop();render();list();close()};
+  sv.onclick=()=>{const v=Math.round(parseFloat(km.value)*100)/100;if(!(v>0))return;(ex[sel]=ex[sel]||[]).push({id:Date.now().toString(36),km:v,t:ft,n:$('f-n').value.trim(),sec:ft==='race'?(+$('t-h').value||0)*3600+(+$('t-mi').value||0)*60+(+$('t-se').value||0):0});saveEx();thud();{let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}if(autoTick(sel,acts[sel],seen)){save();try{localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}}}fitness();renderPop();render();list();close()};
 }
 function fill(){
   const x=by[sel];$('sh-d').textContent=fmt(sel);
@@ -524,6 +525,7 @@ pb.onclick=e=>{e.stopPropagation();const o=pop.classList.toggle('off');pb.setAtt
 document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!pop.classList.contains('off')){pop.classList.add('off');pb.setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();pop.classList.add('off')}});
 addEventListener('resize',()=>{vp.style.height=P[1].offsetHeight+'px'});
+{let seen={};try{seen=JSON.parse(localStorage.getItem('runtraining-seen')||'{}')}catch(e){}let c=0;for(const d in ex)if(autoTick(d,acts[d],seen))c++;if(c){save();try{localStorage.setItem('runtraining-seen',JSON.stringify(seen))}catch(e){}}}
 render();list();
 // new day (e.g. midnight Monday): move Today on and reset the week's km
 sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
@@ -531,7 +533,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='33';
+const V='34';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
