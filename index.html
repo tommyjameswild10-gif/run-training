@@ -14,7 +14,7 @@
 <title>Run training</title>
 <meta name="claude:search" content="A personal running training calendar. A compact month grid fills the top half with coloured markers for each session; the selected day's workouts are listed below, and tapping one slides up a draggable sheet with the session, target paces and strength exercises. Styled like a phone calendar app.">
 <style>
-:root{--cut:0px;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--mute:light-dark(#8a8a8e,#8d8d93);--wkend:light-dark(#8a8a8e,#7c7c82);--sep:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.6));--sheet:light-dark(#f2f2f7,#1c1c1e);--cell:light-dark(#fff,#2c2c2e);--glass:light-dark(rgba(242,242,247,.8),rgba(44,44,46,.72));--red:#ff3b30;--track:#ff453a;--thr:#0a84ff;--long:#bf5af2;--race:#ff9f0a;--hills:#ac8e68;--easy:#30d158;--rest:#8e8e93;--gym:#64d2ff;--ease:cubic-bezier(.32,.72,0,1)}
+:root{--cut:0px;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--mute:light-dark(#8a8a8e,#8d8d93);--wkend:light-dark(#8a8a8e,#7c7c82);--sep:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.6));--sheet:light-dark(#f2f2f7,#1c1c1e);--cell:light-dark(#fff,#2c2c2e);--glass:light-dark(rgba(242,242,247,.8),rgba(44,44,46,.72));--glass-s:light-dark(#f2f2f7,#1f1f21);--red:#ff3b30;--track:#ff453a;--thr:#0a84ff;--long:#bf5af2;--race:#ff9f0a;--hills:#ac8e68;--easy:#30d158;--rest:#8e8e93;--gym:#64d2ff;--ease:cubic-bezier(.32,.72,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 button:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
 .app{height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 4px)}
 .hdr{position:relative;padding:10px 16px 0;flex:none}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-radius:999px}
+.glass{background:var(--glass-s);border-radius:999px}
 .pbtn{height:40px;padding:0 16px;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .pbtn svg{transition:transform .3s var(--ease)}
 .pbtn[aria-expanded=true] svg{transform:rotate(180deg)}
@@ -60,7 +60,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .list h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 4px 8px;letter-spacing:-.01em}
 .ev{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px 10px 10px;border-radius:14px;border-bottom:.5px solid var(--sep);transition:transform .25s var(--ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ev>*{position:relative}
-.ev .rf{position:absolute;inset:0;background:var(--easy);opacity:.18;transform:scaleX(0);transform-origin:left;pointer-events:none;will-change:transform}
+.ev .rf{position:absolute;inset:0;background:var(--easy);opacity:.18;transform:scaleX(0);transform-origin:left;pointer-events:none}
 .ev .rf.back{transition:transform .3s var(--ease)}
 .ev.press{transform:scale(.98)}
 .ev.bump{animation:pp .45s var(--ease)}
@@ -136,14 +136,14 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .link{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--cell);padding:13px 16px;border-radius:12px;text-align:left;margin-top:18px;font-size:16px}
 .link span:last-child{color:var(--mute)}
 .dn{position:relative;overflow:hidden;width:100%;height:56px;margin-top:18px;border-radius:18px;background:var(--cell);color:var(--ink);font-weight:600;font-size:17px;touch-action:manipulation;transition:transform .35s var(--ease),background .3s,color .3s}
-.dn .fl{position:absolute;inset:0;background:var(--easy);transform:scaleX(0);transform-origin:left;will-change:transform}
+.dn .fl{position:absolute;inset:0;background:var(--easy);transform:scaleX(0);transform-origin:left}
 .dn .fl.back{transition:transform .35s var(--ease)}
 .dn .tx{position:relative;display:inline-flex;align-items:center;gap:8px}
 .dn.press{transform:scale(.97)}
 .dn.on{background:var(--easy);color:#fff}
 .dn.on .fl{background:var(--rest)}
 @keyframes pp{40%{transform:scale(1.03)}}
-.sent{position:fixed;left:0;top:0;bottom:0;width:1px;opacity:0;pointer-events:none}
+
 .dn .hint{position:absolute;left:50%;top:6px;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:currentColor;opacity:.25}
 .hp{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 .list>*{animation:fi .28s var(--ease)}
@@ -167,7 +167,7 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
   <div class="hd" id="hd"><div class="grab"></div><div class="top"><span class="d" id="sh-d"></span><button class="x" id="close" aria-label="Close"><span><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button></div><h3 id="sh-t"></h3><div class="tag" id="sh-p"></div></div>
   <div class="bd" id="bd"></div>
 </div></div>
-<div class="sent" id="sent"></div>
+
 <label class="hp" id="hp" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 <script>
 {
@@ -263,7 +263,7 @@ function pick(k){
 }
 // month swipe: up for the next month, down for the previous one; the months follow the finger, then settle
 {let y0=null,x0=0,t0=0,dy=0,lock=null,busy=false,lt=0,ly=0,v=0;
- const H=i=>P[i].offsetHeight;
+ let hc=null;const H=i=>hc?hc[i]:P[i].offsetHeight;let mf=0;
  const set=(py,anim)=>{trk.classList.toggle('go',!!anim);trk.style.transform=`translate3d(0,${-H(0)+py}px,0)`};
  window.resetTrk=()=>set(0,false);
  let shown=0;const peek=d=>{if(d!==shown){shown=d;title(add(ym,d),d)}};
@@ -272,16 +272,16 @@ function pick(k){
    vp.style.setProperty('--sd',ms+'ms');
    peek(dir);vp.style.height=H(1+dir)+'px';set(py,true);
    let f=false;const done_=e=>{if(e&&(e.target!==trk||e.propertyName!=='transform'))return;if(f)return;f=true;trk.removeEventListener('transitionend',done_);
-     if(dir){ym=add(ym,dir);shown=0;render()}else resetTrk();busy=false};
+     hc=null;if(dir){ym=add(ym,dir);shown=0;render()}else resetTrk();busy=false};
    trk.addEventListener('transitionend',done_);setTimeout(()=>done_(),ms+150)};
  window.monthGo=finish;
- vp.addEventListener('pointerdown',e=>{if(busy||e.button>0)return;y0=e.clientY;x0=e.clientX;t0=lt=performance.now();ly=y0;v=0;dy=0;lock=null});
+ vp.addEventListener('pointerdown',e=>{if(busy||e.button>0)return;hc=[0,1,2].map(i=>P[i].offsetHeight);y0=e.clientY;x0=e.clientX;t0=lt=performance.now();ly=y0;v=0;dy=0;lock=null});
  vp.addEventListener('pointermove',e=>{if(y0===null)return;const ddy=e.clientY-y0,ddx=e.clientX-x0;
    if(lock===null&&(Math.abs(ddx)>8||Math.abs(ddy)>8)){lock=Math.abs(ddy)>=Math.abs(ddx)?'y':'x';if(lock==='y'){try{vp.setPointerCapture(e.pointerId)}catch(_){}}}
    if(lock==='y'){const now=performance.now();if(now>lt){v=.8*((e.clientY-ly)/(now-lt))+.2*v}lt=now;ly=e.clientY;
-     dy=ddy;const lim=dy<0?H(1):H(0);if(Math.abs(dy)>lim)dy=Math.sign(dy)*(lim+(Math.abs(dy)-lim)*.3);set(dy,false);
-     peek(dy<-H(1)*.5?1:dy>H(0)*.5?-1:0)}});
- const up=()=>{if(y0===null)return;y0=null;if(lock!=='y'){lock=null;return}
+     dy=ddy;const lim=dy<0?H(1):H(0);if(Math.abs(dy)>lim)dy=Math.sign(dy)*(lim+(Math.abs(dy)-lim)*.3);
+     if(!mf)mf=requestAnimationFrame(()=>{mf=0;if(lock==='y'){set(dy,false);peek(dy<-H(1)*.5?1:dy>H(0)*.5?-1:0)}})}});
+ const up=()=>{if(y0===null)return;y0=null;if(mf){cancelAnimationFrame(mf);mf=0}if(lock!=='y'){lock=null;hc=null;return}
    if(performance.now()-lt>80)v=0;
    const dir=(dy<-H(1)*.22||v<-.35)?1:(dy>H(0)*.22||v>.35)?-1:0;finish(dy===0?0:dir,dy,v);lock='done'};
  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
@@ -383,13 +383,13 @@ let state='closed',cy=innerHeight;
 const MID=()=>Math.round(innerHeight*.15);
 const Y=st=>st==='full'?0:st==='mid'?MID():innerHeight+160;
 function place(y,anim){cy=y;sh.classList.toggle('anim',anim);scrim.classList.toggle('anim',anim);
-  sh.style.transform=`translate3d(0,${y}px,0)`;sh.style.borderRadius=y<=2?'0':'';
+  sh.style.transform=`translate3d(0,${y}px,0)`;const rd=y<=2?'0':'';if(sh.style.borderRadius!==rd)sh.style.borderRadius=rd;
   scrim.style.opacity=Math.max(0,Math.min(1,1-(y-MID())/(innerHeight-MID())))}
 function go(st){const prev=state;state=st;
   if(st==='full')inr.style.height='100%';
   else if(st==='mid'){if(prev==='full')setTimeout(()=>{if(state==='mid')inr.style.height=(innerHeight-MID())+'px'},480);else inr.style.height=(innerHeight-MID())+'px'}
   scrim.style.pointerEvents=st==='closed'?'none':'auto';place(Y(st),true)}
-function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!m.startsWith('x:'))return;mode=m;fill();place(innerHeight+160,false);void sh.offsetHeight;go('mid')}
+function open(m){if(!by[sel]&&m!=='add'&&m!=='tgt'&&!m.startsWith('x:'))return;mode=m;fill();place(innerHeight+160,false);requestAnimationFrame(()=>requestAnimationFrame(()=>go('mid')))}
 function close(){go('closed')}
 $('close').onclick=close;
 $('wkm').onclick=()=>{pop.classList.add('off');open('tgt')};
@@ -398,8 +398,8 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!
 // drag: from the header any time, or from the content when it is scrolled to the top
 {let y0=null,base=0,t0=0,ly=0,lt=0,v=0;
  const start=y=>{y0=y;base=cy;t0=lt=performance.now();ly=y;v=0;sh.classList.remove('anim');scrim.classList.remove('anim')};
- const move=y=>{if(y0===null)return;let ny=base+(y-y0);if(ny<0)ny=ny/3;const t=performance.now();if(t>lt){v=.8*v+.2*((y-ly)/(t-lt))}ly=y;lt=t;place(ny,false)};
- const end=()=>{if(y0===null)return;y0=null;const y=cy,m=MID();let st;
+ let fr=0,py=0;const move=y=>{if(y0===null)return;let ny=base+(y-y0);if(ny<0)ny=ny/3;const t=performance.now();if(t>lt){v=.8*v+.2*((y-ly)/(t-lt))}ly=y;lt=t;py=ny;if(!fr)fr=requestAnimationFrame(()=>{fr=0;if(y0!==null)place(py,false)})};
+ const end=()=>{if(y0===null)return;y0=null;if(fr){cancelAnimationFrame(fr);fr=0;place(py,false)}const y=cy,m=MID();let st;
    if(v>.5)st=state==='full'&&y<m+innerHeight*.25?'mid':'closed';
    else if(v<-.5)st='full';
    else if(y<m/2)st='full';
@@ -446,12 +446,6 @@ let skipClick=false;
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>lst.addEventListener(ev,()=>{if(act)reset()}));
  lst.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
 }
-// measure how much of the page is hidden below the screen (the app can push it down) and keep controls above it
-{const se=$('sent');
- if('IntersectionObserver' in window){new IntersectionObserver(es=>{for(const en of es){const vis=en.intersectionRect;const h=se.getBoundingClientRect().height;
-   const cut=(en.isIntersecting&&vis.height>0)?Math.max(0,Math.round(h-vis.bottom)):0;document.documentElement.style.setProperty('--cut',Math.min(cut,200)+'px')}},
-   {threshold:Array.from({length:101},(_,i)=>i/100)}).observe(se)}
-}
 // paces dropdown
 $('pop').innerHTML=POP.map(p=>`<div class="r"><span>${p[0]}</span><span>${p[1]}</span></div>`).join('')+`<div class="r f">Track: standing rest between reps. Threshold: jog recoveries.</div>`;
 const pop=$('pop'),pb=$('pbtn');
@@ -465,7 +459,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='18';
+const V='19';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
