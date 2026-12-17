@@ -168,9 +168,11 @@ h1 small{font-size:20px;font-weight:600;color:var(--mute);margin-left:8px;letter
 .toast button,.pkb button{height:36px;padding:0 14px;border-radius:18px;color:var(--thr);font-weight:600}
 .pkb{top:calc(env(safe-area-inset-top) + 8px)!important;bottom:auto!important;height:48px!important;transform:translate(-50%,-160%)}
 body.picking .c[data-d]{animation:pk 1.2s ease-in-out infinite alternate}@keyframes pk{to{opacity:.55}}
-.ptr{position:relative;height:0;z-index:2;color:var(--mute)}
-.ptr svg{position:absolute;left:50%;top:0;opacity:0;transform:translate3d(-50%,-34px,0)}
-.ptr.arm{color:var(--thr)}.ptr.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{rotate:360deg}}
+.ptr{position:relative;height:0;z-index:2;color:var(--mute);pointer-events:none}
+.ptr i{position:absolute;left:50%;top:0;width:22px;height:22px;margin-left:-11px;opacity:0;transform:translate3d(0,-34px,0);will-change:transform,opacity}
+.ptr svg{display:block;transition:color .2s}
+.ptr.arm{color:var(--thr)}.ptr.spin svg{animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#list{will-change:transform;backface-visibility:hidden}
 .acts .ir{width:100%;text-align:left;color:var(--thr)}.acts .ir.red{color:var(--red)}
 .big{display:block;font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.big small{font-size:20px;font-weight:600;color:var(--mute)}
 .bar{display:block;height:6px;border-radius:3px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--easy);transform-origin:left;border-radius:3px}
@@ -233,7 +235,7 @@ body.picking .c[data-d]{animation:pk 1.2s ease-in-out infinite alternate}@keyfra
     <div class="dow"><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div class="we">S</div><div class="we">S</div></div>
   </div>
   <div class="vp" id="vp"><div class="trk" id="trk"><div class="mon"></div><div class="mon"></div><div class="mon"></div></div></div>
-  <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="42 100"/></svg></div>
+  <div class="ptr" id="ptr"><i id="pti"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="42 100"/></svg></i></div>
   <div class="list" id="lsc"><div id="list"></div></div>
 </div>
 <div class="pkb glass" id="pkb" hidden><span id="pkt"></span><button id="pkc">Cancel</button></div>
@@ -771,21 +773,24 @@ function wsum(){const t=new Date(sel+'T12:00:00'),m=new Date(t);m.setDate(t.getD
   <p class="note">The weekly target is used for weeks without a plan.</p></div>`;
   $('ws-t').onclick=()=>{mode='tgt';fill();tick()}}
 // pull down on the day list to fetch new Garmin runs
-{const S=$('lsc'),L=$('list'),I=$('ptr');let y0=null,x0=0,dy=0,on=false,mode=null;
- // the scroller never moves itself: only its content slides, and the whole gesture is either a pull or a normal scroll, never both
- S.addEventListener('touchstart',e=>{mode=null;dy=0;on=false;y0=S.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;if(y0!==null)x0=e.touches[0].clientX},{passive:true});
+{const S=$('lsc'),L=$('list'),P=$('ptr'),I=$('pti');let y0=null,x0=0,dy=0,on=false,mode=null,fr=0,busy=false;
+ // the scroller never moves itself: only its content slides (its own GPU layer), and the whole gesture is either a pull or a normal scroll, never both.
+ // touchmove only records the finger; one write per frame does the drawing.
+ const ARM=64,pos=(y,anim)=>{const t=anim?'transform .45s var(--ease)':'none';L.style.transition=t;L.style.transform=y?`translate3d(0,${y}px,0)`:'translate3d(0,0,0)';
+   I.style.transition=anim?'transform .45s var(--ease),opacity .3s':'none';I.style.opacity=busy?1:Math.min(1,y/48);I.style.transform=`translate3d(0,${y-34}px,0)`+(busy?'':` rotate(${y*4}deg)`)};
+ const draw=()=>{fr=0;pos(dy,false);const a=dy>=ARM;if(a!==P.classList.contains('arm')){P.classList.toggle('arm',a);if(a)tick()}};
+ S.addEventListener('touchstart',e=>{mode=null;dy=0;on=false;y0=!busy&&S.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;if(y0!==null)x0=e.touches[0].clientX},{passive:true});
  S.addEventListener('touchmove',e=>{if(y0===null||mode==='no')return;if(document.querySelector('.ghost')||e.touches.length>1){mode='no';return}
    const d=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
    if(mode===null){if(L.querySelector('.press')||S.scrollTop>0||d<=0||Math.abs(dx)>d){mode='no';return}mode='pull'}
-   e.preventDefault();on=true;dy=Math.max(0,Math.min(110,d*.45));L.style.transition='none';L.style.transform=dy?`translate3d(0,${dy}px,0)`:'';
-   I.style.opacity=Math.min(1,dy/60);I.style.transform=`translate3d(-50%,${dy-34}px,0) rotate(${dy*4}deg)`;if(dy>=64&&!I.classList.contains('arm')){I.classList.add('arm');tick()}else if(dy<64)I.classList.remove('arm')},{passive:false});
- const done_=()=>{L.style.transition='transform .35s var(--ease)';L.style.transform='';I.style.transition='opacity .25s, transform .35s var(--ease)';I.style.opacity=0;I.style.transform='translate3d(-50%,-34px,0)';I.classList.remove('spin');setTimeout(()=>{I.style.transition=''},350)};
- S.addEventListener('touchcancel',()=>{y0=null;mode=null;if(on){on=false;I.classList.remove('arm');done_()}});
- S.addEventListener('touchend',async()=>{mode=null;if(!on){y0=null;return}on=false;y0=null;
-   if(!I.classList.contains('arm')){done_();return}I.classList.remove('arm');
-   if(!gkey){done_();toast('Garmin isn\'t connected yet');return}
-   L.style.transition='transform .25s var(--ease)';L.style.transform='translate3d(0,56px,0)';I.style.transform='translate3d(-50%,22px,0)';I.classList.add('spin');
-   const t0=Date.now();await sync();const w=Math.max(0,600-(Date.now()-t0));setTimeout(()=>{done_();setTimeout(()=>toast(/failed/.test(sst)?sst:'Garmin runs up to date'),380)},w)})}
+   e.preventDefault();on=true;const m=Math.max(0,d);dy=Math.min(130,.7*m/(1+m/300));if(!fr)fr=requestAnimationFrame(draw)},{passive:false});
+ const back=()=>{busy=false;P.classList.remove('spin','arm');pos(0,true);I.style.opacity=0};
+ S.addEventListener('touchcancel',()=>{y0=null;mode=null;if(fr){cancelAnimationFrame(fr);fr=0}if(on){on=false;back()}});
+ S.addEventListener('touchend',async()=>{mode=null;y0=null;if(fr){cancelAnimationFrame(fr);fr=0}if(!on)return;on=false;
+   if(dy<ARM){back();return}
+   if(!gkey){back();toast('Garmin isn\'t connected yet');return}
+   busy=true;P.classList.remove('arm');P.classList.add('spin');pos(52,true);
+   const t0=Date.now();await sync();const w=Math.max(0,450-(Date.now()-t0));setTimeout(()=>{back();setTimeout(()=>toast(/failed/.test(sst)?sst:'Garmin runs up to date'),450)},w)})}
 // ---------- Plan my weeks: a rule-based block builder ----------
 // Builds on the last block and on his real Garmin km, adds ~6%/week with every 4th week easier, tapers into races,
 // and writes its own sessions in the style he already runs (track 4.5-8.5 km of reps with standing rest, threshold 26-45 min with jog recoveries).
@@ -991,7 +996,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='46';
+const V='47';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
