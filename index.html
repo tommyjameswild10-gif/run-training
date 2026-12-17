@@ -259,8 +259,8 @@ const D=[
 ['2026-12-14','track','Track sharpener',5,['<b>1 x 1600m</b> · 2 min rest','<b>3 x 800m</b> · 90 s rest','<b>4 x 200m</b> · 60 s rest'],['m16','m8','m2','easy'],'The 800s are your race test. If they feel controlled and you could do two more, go for sub-17 on Saturday.',1,'Go light today: about half your usual weights, nothing near failure.'],
 ['2026-12-15','easy','Easy + strides',7,['Easy 7 km','6 x 20 s strides'],['easy','strides'],''],
 ['2026-12-16','easy','Easy',7,['Easy 7 km'],['easy'],''],
-['2026-12-17','easy','Easy + strides',5,['Easy 5 km','4 x 20 s strides'],['easy','strides'],''],
-['2026-12-18','rest','Rest',0,[],[],'Rest before the race.'],
+['2026-12-17','rest','Rest',0,[],[],'Easy 5k + strides moved to Friday.'],
+['2026-12-18','easy','Very easy + strides',5,['Easy 5 km','4 x 20 s strides'],['easy','strides'],'Very easy, slower than usual easy pace. Strides smooth and quick, not flat out, with a full walk back. Cut to 3 km if your legs feel heavy.'],
 ['2026-12-19','race','5k race',5,['<b>5k race</b>'],['sub17','b'],'Go for sub-17 if Monday’s 800s felt controlled. Never faster than 3:20 for the first km.'],
 ['2026-12-20','easy','Very easy',5,['Easy 5 km'],['easy'],'Day after the race, before work.'],
 ['2026-12-21','track','Track',5,['<b>5 x 1k</b> · 2 min rest'],['k1','easy'],'',1],
@@ -985,7 +985,7 @@ window.newDay=function(){const n=iso(new Date());if(n===tdy)return;if(sel===tdy)
 setInterval(newDay,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
 }
 // update check: if a newer version is on the server, load it straight away
-const V='44';
+const V='45';
 function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);
   if(m&&m[1]!==V&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
 chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
